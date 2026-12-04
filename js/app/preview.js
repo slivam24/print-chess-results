@@ -213,6 +213,7 @@ function layoutAll(docs) {
   clear(els.pages);
   let pages = 0;
   let orientation = 'portrait';
+  let margins = null;
   const checks = [];
   const warnings = [];
   for (const d of docs) {
@@ -221,6 +222,7 @@ function layoutAll(docs) {
     const res = layoutDocument(container, d.blocks, d.layout);
     pages += res.pageCount;
     orientation = d.layout.orientation;
+    margins = d.layout.margins;
     for (const w of d.checks || []) checks.push(d.groupName ? `${d.groupName}: ${w}` : w);
     for (const w of d.warnings) warnings.push(d.groupName ? `${d.groupName}: ${w}` : w);
     if (res.overflowX && /one-line/.test(d.blocks.map((b) => b.className || '').join(' '))) {
@@ -239,7 +241,7 @@ function layoutAll(docs) {
       container.dataset.fit = `${res.fontSize} pt, ${res.columns} sl.`;
     }
   }
-  els.pageRule.textContent = pageRule(orientation);
+  els.pageRule.textContent = pageRule(orientation, margins);
   if (window.chessPrint) window.chessPrint.renders += 1;
   els.pageCount.textContent = pages ? `${pages} ${pages === 1 ? 'stránka' : pages < 5 ? 'stránky' : 'stránek'}` : '';
   els.btnPrint.disabled = !pages;

@@ -232,7 +232,7 @@ table.grid.boards tr.total-row td.res { border: .8pt solid #000 !important; }
 /* --- Tisk -------------------------------------------------------------- */
 @media print {
   html, body { background: #fff !important; height: auto; }
-  .app { display: block; height: auto; }
+  .app { display: block; height: auto; min-height: 0; } /* min-height: tisk je užší než 900 px → pravidlo pro mobil (100vh) by ve Firefoxu přidalo prázdnou stránku */
   .topbar, .side, .preview-bar, .warnings, .dialog, .empty-state { display: none !important; }
   .preview, .preview-scroll { display: block; overflow: visible !important; padding: 0 !important; }
   .pages { zoom: 1 !important; transform: none !important; width: auto; margin: 0 !important; }
@@ -240,11 +240,31 @@ table.grid.boards tr.total-row td.res { border: .8pt solid #000 !important; }
   .pages .page {
     box-shadow: none;
     margin: 0;
-    height: calc(var(--page-h) - .4mm);
+    /* Okraje tiskne @page (pageRule v layout.js), stránka je jen potisknutelná plocha */
+    width: calc(var(--page-w) - var(--m-left) - var(--m-right));
+    height: calc(var(--page-h) - var(--m-top) - var(--m-bottom) - .4mm);
+    padding: 0;
     break-after: page;
     page-break-after: always;
   }
   .pages .print-doc:last-child .page:last-child { break-after: auto; page-break-after: auto; }
+}
+
+/* Firefox při tisku zaokrouhluje čáry tabulek (border-collapse) dolů na násobky 0,5 pt: čáry 0,5 pt
+   i rámeček 0,8 pt by vyšly 0,5 pt, a ty se ve vestavěném prohlížeči PDF Firefoxu (a při tisku z něj)
+   místy ztrácejí. Pro Firefox proto silnější čáry (jako v Chrome, kde vycházejí 0,75 pt); o kolik čáry
+   řádek zvětší, o tolik se zmenší odsazení v buňce, takže se nezmění stránkování. */
+@supports (-moz-appearance: none) {
+  @media print {
+    .tbl-grid table.grid { border-width: 1.5pt; }
+    .tbl-grid table.grid th, .tbl-grid table.grid td { border-width: 1pt; padding-top: calc(.26em - .3pt); padding-bottom: calc(.2em - .3pt); }
+    .tbl-grid table.grid thead th, table.grid thead th { border-bottom-width: 1.5pt; }
+    table.grid.boards thead th { border-top-width: 1.5pt; }
+    table.grid.boards tr:not(.total-row) > :first-child { border-left-width: 1.5pt; }
+    table.grid.boards tr:not(.total-row) > :last-child { border-right-width: 1.5pt; }
+    table.grid.boards tr.last-row td { border-bottom-width: 1.5pt; }
+    table.grid.boards tr.total-row td.res { border-width: 1.5pt !important; }
+  }
 }
 
 /* Měření přirozené šířky textu sloupců (layout.js, autofitColumns) */

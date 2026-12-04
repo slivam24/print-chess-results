@@ -9,7 +9,7 @@ import { TEMPLATES, getTemplate, templatesFor } from '../js/templates/index.js';
 import { buildDocument, autoRound, datasetsFor } from '../js/render.js';
 import { defaultProfile, templateSettings } from '../js/store.js';
 import { fmtName, resolveColumns, fillVars } from '../js/templates/common.js';
-import { pack } from '../js/layout.js';
+import { pack, pageRule } from '../js/layout.js';
 
 const swiss = {
   info: parseInfo(fixture('swiss-main')),
@@ -1130,4 +1130,12 @@ test('pevná velikost záhlaví: nadpis turnaje v zadaných pt, nezávisle na p�
   assert.match(fixedHeaderSize('<b>x</b>', { fontSize: 17, align: 'center' }), /font-size:10\.00pt/);
   assert.equal(fixedHeaderSize(null, { fontSize: 17 }), null);
   assert.equal(fixedHeaderSize('<b>x</b>', {}), '<b>x</b>');
+});
+
+describe('@page pro tisk', () => {
+  test('okraje profilu jsou okraji tisku (Firefox jinak stránku posune/zmenší)', () => {
+    assert.equal(pageRule('portrait', { top: 5, right: 6, bottom: 7, left: 8 }), '@page { size: A4 portrait; margin: 5mm 6mm 7mm 8mm; }');
+    assert.equal(pageRule('landscape', { top: 0, right: 5, bottom: 5, left: 5 }), '@page { size: A4 landscape; margin: 0mm 5mm 5mm 5mm; }');
+    assert.equal(pageRule('portrait'), '@page { size: A4 portrait; margin: 12mm 12mm 12mm 12mm; }');
+  });
 });
