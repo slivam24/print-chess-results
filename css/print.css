@@ -240,7 +240,10 @@ table.grid.boards tr.total-row td.res { border: .8pt solid #000 !important; }
   .pages .page {
     box-shadow: none;
     margin: 0;
-    height: calc(var(--page-h) - .4mm);
+    /* Okraje tiskne @page (pageRule v layout.js), stránka je jen potisknutelná plocha */
+    width: calc(var(--page-w) - var(--m-left) - var(--m-right));
+    height: calc(var(--page-h) - var(--m-top) - var(--m-bottom) - .4mm);
+    padding: 0;
     break-after: page;
     page-break-after: always;
   }

@@ -4,6 +4,12 @@
 
 export const CHANGELOG = [
   {
+    date: '2026-12-04',
+    items: [
+      'Oprava tisku ve Firefoxu (hlavně na Linuxu): okraje stránky z profilu jsou teď skutečné okraje tisku. Firefox dřív stránku u tiskárny s nepotisknutelným okrajem posunul nebo zmenšil – pravá čára tabulky vyjela za okraj a části mřížky chyběly.',
+    ],
+  },
+  {
     date: '2026-11-28',
     items: [
       'Pořadí družstev: sloupce Skupina, Body a Federace – zobrazí se, když je pořadatel na chess-results zveřejní (Federace jen po zapnutí v Nastavení → Výstup → Sloupce).',

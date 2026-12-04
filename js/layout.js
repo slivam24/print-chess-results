@@ -614,7 +614,13 @@ export function withRowHeight(R, px) {
   return { measured, capFirst: R.capFirst, capOther: R.capOther, gap: R.measured.gap || 0 };
 }
 
-/** CSS pravidlo @page pro tisk dané orientace. */
-export function pageRule(orientation) {
-  return `@page { size: A4 ${orientation === 'landscape' ? 'landscape' : 'portrait'}; margin: 0; }`;
+/**
+ * CSS pravidlo @page pro tisk dané orientace. Okraje profilu jsou okraji tiskové stránky
+ * (ne jen odsazením uvnitř stránky A4): Firefox u tiskárny s nepotisknutelným okrajem jinak
+ * stránku posune / zmenší a tenké čáry tabulek se ztratí nebo pravý okraj vyjede ven.
+ */
+export function pageRule(orientation, margins) {
+  const m = margins || {};
+  const mm = (v) => `${Number.isFinite(+v) && v !== null && v !== '' ? +v : 12}mm`;
+  return `@page { size: A4 ${orientation === 'landscape' ? 'landscape' : 'portrait'}; margin: ${mm(m.top)} ${mm(m.right)} ${mm(m.bottom)} ${mm(m.left)}; }`;
 }
