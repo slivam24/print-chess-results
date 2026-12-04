@@ -256,7 +256,7 @@ Kdyby to nestačilo, pomůže `Ctrl+F5` (úplné obnovení stránky).
 | Proxy nefunguje vůbec | **Vložit HTML ručně**: otevřete stránku turnaje na chess-results, uložte ji (`Ctrl+S`, „pouze HTML“) a nahrajte. Appka pozná turnaj, druh stránky i kolo. Potřebujete hlavní stránku turnaje a stránku losu/pořadí daného kola. |
 | Starý turnaj (déle než 2 týdny po skončení) | Proxy sama „klikne“ na *Show tournament details*. Při ručním vkládání to udělejte na chess-results před uložením. |
 | Tisk má prázdnou stránku navíc / je zmenšený | V dialogu tisku nastavte měřítko 100 % a okraje „Výchozí“; vypněte „Přizpůsobit stránce“. |
-| Firefox: pravá čára tabulky je za okrajem nebo chybí část mřížky | Tiskárna má větší nepotisknutelný okraj, než je okraj v profilu. Zvětšete okraje v ⚙ Nastavení → Stránka (např. na 6–8 mm) a v dialogu tisku nechte měřítko 100 % a okraje „Výchozí“. |
+| Firefox: pravá čára tabulky je za okrajem | Tiskárna má větší nepotisknutelný okraj, než je okraj v profilu. Zvětšete okraje v ⚙ Nastavení → Stránka (např. na 6–8 mm) a v dialogu tisku nechte měřítko 100 % a okraje „Výchozí“. |
 | Logo / vodoznak se neuloží | Úložiště prohlížeče je plné – odeberte některé obrázky. Appka obrázky ukládá úsporně (WebP, loga max. 600 px, sponzoři 500 px, vodoznak 1000 px) a při nedostatku místa nejdřív smaže uložená data turnajů (dají se znovu stáhnout). |
 
 Nejlépe funguje Chrome / Edge (náhled je vyladěný pro jejich tisk), Firefox funguje také.

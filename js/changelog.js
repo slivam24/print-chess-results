@@ -6,7 +6,9 @@ export const CHANGELOG = [
   {
     date: '2026-12-04',
     items: [
-      'Oprava tisku ve Firefoxu (hlavně na Linuxu): okraje stránky z profilu jsou teď skutečné okraje tisku. Firefox dřív stránku u tiskárny s nepotisknutelným okrajem posunul nebo zmenšil – pravá čára tabulky vyjela za okraj a části mřížky chyběly.',
+      'Oprava tisku ve Firefoxu: čáry tabulek byly tenčí než v Chrome (Firefox je zaokrouhluje na 0,5 pt) a v jeho prohlížeči PDF i při tisku z něj se místy ztrácely – teď jsou silnější a rámeček tabulky je zase zvýrazněný. Stránkování zůstává stejné.',
+      'Oprava tisku ve Firefoxu: za posledním listem už nevzniká prázdná stránka navíc.',
+      'Okraje stránky z profilu jsou teď skutečné okraje tisku – tiskárna s větším nepotisknutelným okrajem stránku neposune ani nezmenší.',
     ],
   },
   {
