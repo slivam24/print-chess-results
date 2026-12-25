@@ -2,7 +2,7 @@
 
 import {
   esc, fmtName, fmtRating, fmtPoints, theadRow, colgroup, bodyRow, collator,
-  sectionTitle, noteBlock, playerIndex, pruneEmpty,
+  sectionTitle, noteBlock, playerIndex, pruneEmpty, plural, cellText,
 } from './common.js';
 import { parseNum } from '../parser/dom.js';
 
@@ -217,11 +217,6 @@ export function groupByClub(players, { teamOrder = 'alpha', sort = 'startNo' } =
   // 'startNo': pořadí podle nejnižšího startovního čísla hráče (= pořadí vzniku mapy)
   groups = [...groups.filter((g) => g.name !== NO_CLUB), ...groups.filter((g) => g.name === NO_CLUB)];
   return groups;
-}
-
-/** Český tvar podle počtu: 1 hráč, 2–4 hráči, 5+ hráčů. */
-function plural(n, one, few, many) {
-  return n === 1 ? one : n >= 2 && n <= 4 ? few : many;
 }
 
 function avgRating(list, key) {
@@ -830,13 +825,6 @@ export const clubRanking = {
   },
 };
 
-/** Výsledek v soupisce: „½“, „1“, „0“, „+“, „−“; nehráno = prázdné. */
-function roundCell(v) {
-  const t = String(v ?? '').trim();
-  if (!t || t === '*') return '';
-  return t === '-' ? '−' : t;
-}
-
 const COMPOSITION_COLUMNS = [
   { key: 'board', label: 'Š.', cls: 'c num', width: '2.4em', get: (p) => esc(p.board ?? '') },
   { key: 'title', hideEmpty: true, label: 'Tit.', cls: 'c title', width: '2.8em', get: (p) => esc(p.title) },
@@ -875,7 +863,7 @@ export const teamComposition = {
     const pruned = pruneEmpty(allCols, teams.flatMap((t) => t.players), ctx);
     // Rozvinutí zástupného sloupce na sloupce kol 1…N
     const cols = pruned.flatMap((c) => (c.key !== 'rounds' ? [c] : Array.from({ length: tc.rounds }, (_, j) => ({
-      ...c, key: `r${j + 1}`, label: String(j + 1), get: (p) => esc(roundCell(p.results?.[j])),
+      ...c, key: `r${j + 1}`, label: String(j + 1), get: (p) => esc(cellText(p.results?.[j])),
     }))));
     const blocks = [];
     teams.forEach((t, i) => {

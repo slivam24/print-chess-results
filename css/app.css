@@ -60,7 +60,6 @@ body.resizing { cursor: col-resize; user-select: none; }
 }
 .brand { font-weight: 700; font-size: 17px; white-space: nowrap; }
 .brand-icon { font-size: 20px; }
-.topbar-spacer { flex: 1; }
 /* Záložky otevřených turnajů */
 .tabs-bar { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: thin; }
 .tab { display: flex; align-items: stretch; flex: 0 1 auto; min-width: 90px; max-width: 240px; border: 1px solid #44536e; border-radius: 6px; background: transparent; }
@@ -233,7 +232,6 @@ kbd { font: 11px monospace; padding: 1px 4px; border: 1px solid var(--line); bor
 .col-editor li.col-head { font-size: 11px; color: var(--muted); background: #f7f8fa; }
 .col-editor .c-h-label { width: 117px; flex: none; } /* = 9em při písmu 13 px (pole pro nadpis) */
 .col-editor .c-h-num { width: 60px; flex: none; }   /* = 4,6em při písmu 13 px */
-.col-editor .c-h-btn { width: 52px; }
 .col-editor .c-h-fit { width: 26px; text-align: center; flex: none; }
 .col-editor input.c-fit { width: 26px; flex: none; margin: 0; }
 .margins { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }

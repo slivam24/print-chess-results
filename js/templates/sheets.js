@@ -1,14 +1,9 @@
 // Rozhodcovský list kola a výsledkové lístky.
 
 import {
-  esc, fmtName, fmtRating, fmtPoints, fmtResult, theadRow, colgroup, bodyRow, byeLabel, noteBlock, fmtDate, SYM_W,
+  esc, fmtName, fmtRating, fmtPoints, fmtResult, theadRow, colgroup, bodyRow, byeLabel, noteBlock, fmtDate, roundSub, SYM_W,
 } from './common.js';
 import { pickRound, enrichPairings } from './pairings.js';
-
-function roundSub(round) {
-  if (!round) return '';
-  return [round.date ? fmtDate(round.date) : '', round.time || ''].filter(Boolean).join(', ');
-}
 
 // ---------------------------------------------------------------------------
 // Rozhodcovský list – dvojice s prázdnými kolonkami na výsledek a poznámku

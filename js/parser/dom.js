@@ -165,11 +165,6 @@ export function timeFromText(s) {
   return m ? m[1] : null;
 }
 
-/** Element h2 s názvem datové sekce (druhý h2 na stránce s detaily turnaje). */
-export function sectionHeadings(doc) {
-  return [...doc.querySelectorAll('h2')].map((h) => text(h));
-}
-
 /** Datové tabulky chess-results v pořadí výskytu. */
 export function dataTables(doc) {
   return [...doc.querySelectorAll('table')].filter((t) => /\bCRs\d\b/.test(t.getAttribute('class') || ''));

@@ -57,6 +57,24 @@ export function fmtDate(iso) {
   return `${Number(m[3])}. ${Number(m[2])}. ${m[1]}`;
 }
 
+/** Datum a čas kola pro podtitulek: „19. 11. 2026, 17:30“. */
+export function roundSub(round) {
+  if (!round) return '';
+  return [round.date ? fmtDate(round.date) : '', round.time || ''].filter(Boolean).join(', ');
+}
+
+/** Český tvar podle počtu: 1 hráč, 2–4 hráči, 5+ hráčů. */
+export function plural(n, one, few, many) {
+  return n === 1 ? one : n >= 2 && n <= 4 ? few : many;
+}
+
+/** Výsledek do buňky tabulky: „½“, „1“, „0“, „+“, „−“; nehráno = prázdné. */
+export function cellText(v) {
+  const t = String(v ?? '').trim();
+  if (!t || t === '*') return '';
+  return t === '-' ? '−' : t;
+}
+
 /** Krátké datum pro seznamy: „dnes 14:30“, „včera“, „12. 11. 2026“. */
 export function fmtWhen(iso, now = new Date()) {
   if (!iso) return '';
