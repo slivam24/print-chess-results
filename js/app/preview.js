@@ -10,7 +10,7 @@ import { dataHash, hashString } from '../printLog.js';
 import { clear, debounce, h } from '../ui/dom.js';
 import { currentTemplate, renderTournamentInfo } from './panel.js';
 import { reportError } from './loader.js';
-import { saveSnapshot, syncTab } from './tabs.js';
+import { syncTab } from './tabs.js';
 import { renderPrintMark, printKeyFor } from './printing.js';
 
 /** Turnaje (tnr), které se mají vytisknout – jedna skupina nebo všechny. */
@@ -117,7 +117,10 @@ async function qrFactory(profile) {
   return qrLoading;
 }
 
-/** Připraví náhled. Vrací chybu, když se data nepodařilo stáhnout (už je zobrazená), jinak undefined. */
+/**
+ * Připraví náhled. Vrací chybu, když se data nepodařilo stáhnout, jinak undefined.
+ * Chybu i zobrazí – pokud mezitím nezačal novější náhled.
+ */
 export async function refreshPreview({ fresh = false } = {}) {
   const tpl = currentTemplate();
   const seq = ++session.renderSeq;
@@ -173,7 +176,7 @@ export async function refreshPreview({ fresh = false } = {}) {
     if (seq !== session.renderSeq) return;
     docs.push(...built.filter(Boolean));
   } catch (e) {
-    if (seq !== session.renderSeq) return;
+    if (seq !== session.renderSeq) return e;
     // Stránky předchozího výstupu nesmí zůstat k vytištění
     clear(els.pages);
     els.pageCount.textContent = '';
@@ -194,7 +197,6 @@ export async function refreshPreview({ fresh = false } = {}) {
   await preloadImages(docs);
   if (seq !== session.renderSeq) return;
   layoutAll(docs);
-  if (fresh) saveSnapshot(session.tnr);
 }
 
 const decoded = new Set();

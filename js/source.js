@@ -93,7 +93,7 @@ export class Source {
     this.getProxyUrl = getProxyUrl;
     this.domParser = domParser || (() => new DOMParser());
     this.cache = new Map(); // key → { data, info, fetchedAt, manual }
-    this.inflight = new Map();
+    this.inflight = new Map(); // key → poslední požadavek; do cache smí zapsat jen on (starší odpověď může dorazit později)
     this.listeners = new Set();
   }
 
@@ -175,15 +175,17 @@ export class Source {
       if (entry.info && !entry.info.tnr) entry.info.tnr = tnr;
       // Kdy se záznam uložil do appky (proxy může vracet starší čas stažení ze své mezipaměti)
       Object.defineProperty(entry, 'cachedAt', { value: Date.now(), enumerable: false });
-      this.cache.set(key, entry);
-      this.emit({ type: 'loaded', key, tnr, dataset, round });
+      if (this.inflight.get(key) === p) {
+        this.cache.set(key, entry);
+        this.emit({ type: 'loaded', key, tnr, dataset, round });
+      }
       return entry;
     })();
     this.inflight.set(key, p);
     try {
       return await p;
     } finally {
-      this.inflight.delete(key);
+      if (this.inflight.get(key) === p) this.inflight.delete(key);
     }
   }
 
@@ -201,9 +203,11 @@ export class Source {
     return { info, data, fetchedAt: meta.fetchedAt || new Date().toISOString(), url: meta.url || null, manual: !!meta.manual };
   }
 
-  /** Smaže z cache vše pro daný turnaj (před „Aktualizovat data“). */
+  /** Smaže z cache vše pro daný turnaj (před „Aktualizovat data“); rozběhnutá stahování už do ní nezapíšou. */
   invalidate(tnr) {
-    for (const k of [...this.cache.keys()]) if (k.startsWith(`${tnr}|`)) this.cache.delete(k);
+    for (const m of [this.cache, this.inflight]) {
+      for (const k of [...m.keys()]) if (k.startsWith(`${tnr}|`)) m.delete(k);
+    }
   }
 
   /**
@@ -221,6 +225,7 @@ export class Source {
     const added = [];
     const put = (dataset, round, data) => {
       const key = cacheKey(tnr, dataset, round);
+      this.inflight.delete(key);
       this.cache.set(key, { info, data, fetchedAt: now, manual: true });
       added.push({ dataset, round });
     };

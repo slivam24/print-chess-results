@@ -592,3 +592,53 @@ test('dvě okna: profil vytvořený v jednom zůstane po změně i zavření dru
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+test('souběh: přepnutí výstupu během aktualizace – data se uloží, při výpadku vrátí', async () => {
+  const { page, errors, context, net, idle } = await proxiedApp({ '': 'swiss-main', 1: 'swiss-ranking-r6', 2: 'swiss-pairings-r7' });
+  await page.evaluate(() => window.chessPrint.loadTournament('1495793'));
+  await rendered(page, () => page.evaluate(() => window.chessPrint.selectTemplate('ranking')));
+  const saved = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('chessPrint.lastData.v1:1495793')).data));
+  const memory = () => page.evaluate(() => [...window.chessPrint.source.cache.keys()]);
+  // Aktualizace čeká na pořadí, uživatel mezitím přepne na startovní listinu
+  const switchDuringRefresh = async () => {
+    await page.evaluate(() => window.chessPrint.selectTemplate('ranking'));
+    await idle();
+    net.delay = (art) => (art === '1' ? 700 : 0);
+    const asked = page.waitForRequest((r) => /art%3D1(%26|&|$)/.test(r.url()));
+    await page.click('#btn-refresh');
+    await asked;
+    await page.evaluate(() => window.chessPrint.selectTemplate('startlist'));
+    await idle();
+  };
+  await switchDuringRefresh();
+  assert.ok((await saved()).includes('1495793|ranking|6'), (await saved()).join(' '));
+  net.fail = (art) => art === '1';
+  await switchDuringRefresh();
+  assert.ok((await memory()).includes('1495793|ranking|6'), (await memory()).join(' '));
+  assert.ok((await saved()).includes('1495793|ranking|6'));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('souběh: ze dvou rychle zvolených turnajů zůstane otevřený ten druhý', async () => {
+  const { page, errors, context, idle } = await proxiedApp({});
+  await page.unroute('**/proxy?**');
+  await page.route('**/proxy?**', async (route) => {
+    const slow = /1464724/.test(route.request().url());
+    if (slow) await new Promise((r) => setTimeout(r, 600));
+    await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fixture(slow ? 'team-main' : 'swiss-main') });
+  });
+  const state = await page.evaluate(async () => {
+    const cp = window.chessPrint;
+    const first = cp.loadTournament('1464724');
+    const second = cp.loadTournament('1495793');
+    await second;
+    const busy = cp.session.busy;
+    await first;
+    return { busy, tnr: cp.session.tnr, tabs: cp.store.state.ui.tabs.map((t) => t.tnr) };
+  });
+  assert.deepEqual(state, { busy: false, tnr: 1495793, tabs: [1495793] });
+  await idle();
+  assert.deepEqual(errors, []);
+  await context.close();
+});

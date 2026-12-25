@@ -11,6 +11,7 @@ export const CHANGELOG = [
       'Oprava: obnova ze zálohy odmítne soubor, který není záloha – dřív takový soubor smazal všechny profily.',
       'Oprava: když se data výstupu nepodaří stáhnout, v náhledu nezůstanou stránky předchozího výstupu, které by šlo omylem vytisknout.',
       'Oprava: „Od tisku se data změnila“ se už neukazuje, když jsou data stejná.',
+      'Oprava: klikání během stahování – opožděná odpověď už nepřepíše novější data ani nepřepne na dříve zvolený turnaj.',
     ],
   },
   {

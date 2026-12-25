@@ -8,16 +8,20 @@ import { tabList, syncTab, applyTab, addTab, renderTabs, saveSnapshot } from './
 import { visibleTemplates, renderRecent, renderTournamentInfo, renderTournamentHeading, renderTemplateList, renderOptions } from './panel.js';
 import { refreshPreview, targetTnrs } from './preview.js';
 
+let lastJob = 0; // poslední spuštěné načtení / aktualizace
+
 export async function loadTournament(input, { fromSnapshot = false } = {}) {
   const parsed = typeof input === 'object' ? input : parseTournamentInput(input);
   if (!parsed) {
     setStatus('Zadejte číslo turnaje (např. 1495793) nebo odkaz z chess-results.com.', 'error');
     return;
   }
+  const job = ++lastJob;
   setBusy(true);
   setStatus(`Stahuji turnaj ${parsed.tnr}…`, 'loading');
   try {
     const main = await source.get(parsed.tnr, 'main');
+    if (job !== lastJob) return; // mezitím si uživatel otevřel jiný turnaj
     const info = main.info;
     if (info.notFound || (!info.title && !(main.data.players || []).length && !info.menu.length)) {
       source.invalidate(parsed.tnr);
@@ -66,9 +70,9 @@ export async function loadTournament(input, { fromSnapshot = false } = {}) {
     const failed = await refreshPreview();
     if (!failed && !fromSnapshot) saveSnapshot(parsed.tnr);
   } catch (e) {
-    reportError(e, parsed.tnr);
+    if (job === lastJob) reportError(e, parsed.tnr);
   } finally {
-    setBusy(false);
+    if (job === lastJob) setBusy(false);
   }
 }
 
@@ -82,6 +86,7 @@ function templateFromArt(art, info) {
 export async function refreshData() {
   const { tnr } = session;
   if (!tnr) return;
+  const job = ++lastJob;
   setBusy(true);
   // Dosavadní data se při neúspěchu vrátí – výpadek sítě nesmí rozhodčího připravit o to, co už má
   const old = [...new Set([tnr, ...targetTnrs()])].map((t) => [t, source.snapshot(t)]);
@@ -91,8 +96,9 @@ export async function refreshData() {
     if (session.tnr !== tnr) return; // mezitím zavřená záložka
     session.rootInfo = main.info;
     renderOptions();
-    const failed = await refreshPreview({ fresh: true }); // po úspěchu data i uloží
+    const failed = await refreshPreview({ fresh: true });
     if (failed) throw failed;
+    saveSnapshot(tnr);
   } catch (e) {
     for (const [t, data] of old) {
       source.invalidate(t);
@@ -105,7 +111,7 @@ export async function refreshData() {
     reportError(e, tnr, e.dataset, e.round);
     if (!failed) setStatus('Aktualizace se nepovedla – zobrazena jsou dříve stažená data', 'error');
   } finally {
-    setBusy(false);
+    if (job === lastJob) setBusy(false);
     renderTournamentInfo();
   }
 }
