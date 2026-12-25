@@ -514,3 +514,81 @@ test('los zápasů družstev: volba „body před kolem“ doplní body z pořad
   assert.deepEqual(errors, []);
   await context.close();
 });
+
+/** Appka s podvrženou proxy: pages = art → stránka z tests/fixtures; net.delay / net.fail řídí síť podle art. */
+async function proxiedApp(pages) {
+  const app = await newApp();
+  const net = { delay: () => 0, fail: () => false };
+  await app.page.route('**/proxy?**', async (route) => {
+    const art = new URL(new URL(route.request().url()).searchParams.get('url')).searchParams.get('art') || '';
+    await new Promise((r) => setTimeout(r, net.delay(art)));
+    if (net.fail(art) || !pages[art]) await route.abort();
+    else await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fixture(pages[art]) });
+  });
+  await app.page.evaluate((p) => window.chessPrint.store.update((s) => { s.proxyUrl = p; }, { silent: true }), `${base}proxy`);
+  const idle = () => app.page.waitForFunction(() => !window.chessPrint.session.busy && !document.querySelector('#status.loading'));
+  const refresh = async () => { await app.page.click('#btn-refresh'); await idle(); };
+  return { ...app, net, idle, refresh };
+}
+
+test('výpadek sítě při „Aktualizovat data“: stažená data zůstanou, cizí výstup nejde vytisknout', async () => {
+  const { page, errors, context, net, idle, refresh } = await proxiedApp({ '': 'swiss-main', 1: 'swiss-ranking-r6', 2: 'swiss-pairings-r7' });
+  await page.evaluate(() => window.chessPrint.loadTournament('1495793'));
+  await rendered(page, () => page.evaluate(() => window.chessPrint.selectTemplate('ranking')));
+  await refresh();
+  const saved = () => page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('chessPrint.lastData.v1:1495793')).data).sort());
+  const before = await saved();
+  assert.ok(before.includes('1495793|ranking|6'), before.join(' '));
+  // Stáhne se jen hlavní stránka / nestáhne se nic
+  for (const fail of [(art) => art !== '', () => true]) {
+    net.fail = fail;
+    await refresh();
+    assert.match(await page.locator('#status').innerText(), /zobrazena jsou dříve stažená data/);
+    assert.match(await page.locator('#warnings').innerText(), /Proxy neodpovídá/);
+    assert.match(await page.locator('#pages').innerText(), /Pořadí po 6\. kole/);
+    assert.equal(await page.locator('#btn-print').isDisabled(), false);
+    assert.deepEqual(await saved(), before);
+  }
+  // Po obnovení stránky bez sítě jde pořád tisknout
+  await page.evaluate(() => window.chessPrint.store.flush());
+  await page.reload();
+  await page.waitForFunction(() => window.chessPrint?.renders > 0);
+  assert.match(await page.locator('#pages').innerText(), /Pořadí po 6\. kole/);
+  assert.equal(await page.locator('#btn-print').isDisabled(), false);
+  // Výstup, jehož data nejsou: předchozí stránky v náhledu nezůstanou
+  await page.evaluate(() => { const cp = window.chessPrint; cp.session.round = 3; return cp.refreshPreview(); });
+  await idle();
+  assert.equal(await page.locator('#pages .page').count(), 0);
+  assert.equal(await page.locator('#btn-print').isDisabled(), true);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('značka „vytištěno“ nezávisí na pořadí, v jakém se stránky stáhnou', async () => {
+  const { page, errors, context, net, refresh } = await proxiedApp({ '': 'team-main', 2: 'team-pairings-r3', 3: 'team-boards-r3', 16: 'team-players', 32: 'team-teams' });
+  net.delay = (art) => ({ 2: 100, 16: 200 }[art] || 0);
+  await page.evaluate(() => window.chessPrint.loadTournament('1464724'));
+  await rendered(page, () => page.evaluate(() => window.chessPrint.selectTemplate('team-boards')));
+  await page.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); window.dispatchEvent(new Event('afterprint')); });
+  assert.match(await page.locator('#print-mark').innerText(), /Vytištěno/);
+  net.delay = (art) => ({ 2: 100, 3: 200 }[art] || 0);
+  await refresh();
+  assert.match(await page.locator('#print-mark').innerText(), /Vytištěno/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('dvě okna: profil vytvořený v jednom zůstane po změně i zavření druhého', async () => {
+  const { page: a, errors, context } = await newApp();
+  const b = await context.newPage();
+  await b.goto(base);
+  await b.waitForFunction(() => window.chessPrint);
+  await b.evaluate(() => { window.chessPrint.store.addProfile('Nový z okna B'); window.chessPrint.store.flush(); });
+  await a.waitForFunction(() => /Nový z okna B/.test(document.querySelector('#profile-select').textContent));
+  await a.evaluate(() => { window.chessPrint.store.update((s) => { s.ui.sideWidth = 500; }); });
+  await a.close({ runBeforeUnload: true });
+  await b.waitForFunction(() => JSON.parse(localStorage.getItem('chessPrint.v1')).ui.sideWidth === 500);
+  assert.ok(await b.evaluate(() => JSON.parse(localStorage.getItem('chessPrint.v1')).profiles.some((p) => p.name === 'Nový z okna B')));
+  assert.deepEqual(errors, []);
+  await context.close();
+});

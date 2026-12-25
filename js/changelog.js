@@ -4,6 +4,16 @@
 
 export const CHANGELOG = [
   {
+    date: '2026-12-25',
+    items: [
+      'Oprava: když se „Aktualizovat data“ nepovede (výpadek sítě), zůstanou dříve stažená i ručně vložená data a jde z nich dál tisknout.',
+      'Oprava: appka otevřená ve dvou oknech si už navzájem nepřepisuje nastavení a profily.',
+      'Oprava: obnova ze zálohy odmítne soubor, který není záloha – dřív takový soubor smazal všechny profily.',
+      'Oprava: když se data výstupu nepodaří stáhnout, v náhledu nezůstanou stránky předchozího výstupu, které by šlo omylem vytisknout.',
+      'Oprava: „Od tisku se data změnila“ se už neukazuje, když jsou data stejná.',
+    ],
+  },
+  {
     date: '2026-12-04',
     items: [
       'Oprava tisku ve Firefoxu: čáry tabulek byly tenčí než v Chrome (Firefox je zaokrouhluje na 0,5 pt) a v jeho prohlížeči PDF i při tisku z něj se místy ztrácely – teď jsou silnější a rámeček tabulky je zase zvýrazněný. Stránkování zůstává stejné.',

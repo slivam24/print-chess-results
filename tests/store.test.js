@@ -75,6 +75,11 @@ describe('přenos profilů mezi počítači', () => {
     assert.equal(b.state.profiles.length, n);
     // soubor s profily nejde omylem nahrát jako celou zálohu (ta by vše přepsala)
     assert.throws(() => b.importJson(b.exportProfiles()), /soubor s profily/);
+    // cizí JSON není záloha – profily musí zůstat
+    for (const t of ['{}', 'null', '{"name":"x"}', '{"profiles":[]}']) assert.throws(() => b.importJson(t), /není záloha/);
+    assert.equal(b.state.profiles.length, n);
+    b.importJson(b.exportJson());
+    assert.equal(b.state.profiles.length, n);
   });
 
   test('loga, sponzoři a vodoznak jdou s profilem; staré obrázky se převedou do knihovny', () => {
@@ -191,4 +196,20 @@ test('nadpis jen pro jeden turnaj: přepíše profil jen u toho turnaje, prázdn
   assert.deepEqual(s.tournaments, { 333: { title: 'X' } });
   assert.equal(splitTitle('Okresní kolo přeboru škol v ŠACHU 2026 Chlumec, 2. stupeň ZŠ'), 'Okresní kolo přeboru škol v ŠACHU 2026 Chlumec\n2. stupeň ZŠ');
   assert.equal(splitTitle('Bez čárky'), 'Bez čárky');
+});
+
+test('dvě okna: nastavení uložené v jednom okně druhé převezme a nepřepíše', () => {
+  const mem = new Map();
+  const st = { getItem: (k) => mem.get(k) ?? null, setItem: (k, v) => mem.set(k, v) };
+  new Store(st).flush();
+  const a = new Store(st);
+  const b = new Store(st);
+  const active = a.state.activeProfileId;
+  b.addProfile('Nový');
+  b.flush();
+  assert.equal(a.adoptSaved({ key: 'jiny', newValue: '{}' }), false);
+  assert.equal(a.adoptSaved({ key: 'chessPrint.v1', newValue: mem.get('chessPrint.v1') }), true);
+  assert.equal(a.state.activeProfileId, active); // aktivní profil si každé okno drží svůj
+  a.flush();
+  assert.ok(new Store(st).state.profiles.some((p) => p.name === 'Nový'));
 });

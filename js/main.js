@@ -42,7 +42,18 @@ function init() {
   setupSplitter();
   els.zoom.addEventListener('change', applyZoom);
   window.addEventListener('resize', debounce(applyZoom, 150));
-  window.addEventListener('beforeunload', () => store.flush());
+  window.addEventListener('beforeunload', () => { if (store.saveTimer) store.flush(); });
+  window.addEventListener('storage', (e) => {
+    if (!store.adoptSaved(e)) return;
+    renderProfileSelect();
+    renderTabs();
+    renderRecent();
+    renderTemplateList();
+    renderTournamentHeading();
+    refreshSettings();
+    // Náhled až po návratu do okna: překreslení ukládá stav a dvě okna by se budila navzájem
+    window.addEventListener('focus', scheduleRender, { once: true });
+  });
 
   setupManualDialog();
   setupShortcuts();

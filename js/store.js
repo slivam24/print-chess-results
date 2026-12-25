@@ -323,6 +323,7 @@ export class Store {
   }
 
   save() {
+    this.saveTimer = null;
     const value = JSON.stringify(this.state);
     try {
       this.storage && this.storage.setItem(KEY, value);
@@ -428,6 +429,20 @@ export class Store {
     this.save();
   }
 
+  /**
+   * Nastavení uložilo jiné okno appky (událost „storage“) → převezme ho, jinak by ho toto okno
+   * při příštím uložení přepsalo starým. Aktivní profil si každé okno drží svůj.
+   * Vrací true, když se nastavení převzalo.
+   * shortcut: změny v obou oknech během 250 ms – platí poslední uložená; řešit, až by to někomu vadilo
+   */
+  adoptSaved(e) {
+    if (e.key !== KEY || !e.newValue || this.saveTimer) return false;
+    const { activeProfileId } = this.state;
+    this.state = normalizeState(JSON.parse(e.newValue));
+    if (this.state.profiles.some((p) => p.id === activeProfileId)) this.state.activeProfileId = activeProfileId;
+    return true;
+  }
+
   subscribe(fn) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
@@ -530,6 +545,7 @@ export class Store {
     if (raw && raw.kind === 'profiles') {
       throw new Error('Toto je soubor s profily – importujte ho v Nastavení → Profily (přidá je ke stávajícím).');
     }
+    if (!raw || !Array.isArray(raw.profiles) || !raw.profiles.length) throw new Error('Soubor není záloha této appky (neobsahuje žádné profily).');
     const s = normalizeState(raw);
     this.state = s;
     this.flush();
