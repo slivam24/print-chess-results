@@ -89,3 +89,41 @@ test('isEmptyEntry: hlavní stránka a ručně vložené se nepočítají', () =
   assert.equal(isEmptyEntry('1|teamRanking|3', { ...empty, manual: true }), false);
   assert.equal(isEmptyEntry('1|teamRanking|3', { data: { rows: [{}], tiebreaks: [] } }), false);
 });
+
+test('souběh: opožděná odpověď nepřepíše novější stažení ani ručně vloženou stránku', async () => {
+  const src = fakeSource({ 32: 'teamswiss-teams' });
+  const html = fixtureHtml('teamswiss-teams');
+  const waiting = [];
+  src.fetchHtml = () => new Promise((resolve) => { waiting.push((fetchedAt) => resolve({ html, fetchedAt })); });
+  const at = () => src.peek(999002, 'teams')?.fetchedAt;
+
+  // Starší požadavek doběhne až po „Aktualizovat data“
+  const old = src.get(999002, 'teams');
+  src.invalidate(999002);
+  const fresh = src.get(999002, 'teams', null, { fresh: true });
+  assert.equal(src.get(999002, 'teams') instanceof Promise, true); // připojí se k běžícímu…
+  assert.equal(waiting.length, 2); // …a nestahuje potřetí
+  waiting[1]('nové');
+  await fresh;
+  waiting[0]('staré');
+  await old;
+  assert.equal(at(), 'nové');
+
+  // Starší doběhne dřív: nesmí zrušit evidenci novějšího požadavku
+  const a = src.get(999002, 'teams', null, { fresh: true });
+  const b = src.get(999002, 'teams', null, { fresh: true });
+  waiting[2]('starší');
+  await a;
+  assert.equal(at(), 'nové');
+  waiting[3]('nejnovější');
+  await b;
+  assert.equal(at(), 'nejnovější');
+
+  // Ručně vložená stránka během stahování zůstane
+  const c = src.get(999002, 'teams', null, { fresh: true });
+  const { tnr } = src.addManualHtml(html.replace(/tnr\d+/g, 'tnr999002'));
+  assert.equal(tnr, 999002);
+  waiting[4]('ze sítě');
+  await c;
+  assert.equal(src.peek(999002, 'teams').manual, true);
+});
