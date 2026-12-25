@@ -43,6 +43,8 @@ async function loadDatasets(tnr, info, tpl, round, opts, { fresh }) {
   const fetched = {};
   Object.defineProperty(data, 'fetchedAt', { value: fetched, enumerable: false });
   const needs = datasetsFor(tpl, info, round, opts);
+  // Pevné pořadí klíčů: otisk dat (značka „vytištěno“) nesmí záviset na tom, co se stáhne dřív
+  for (const n of needs) data[n.dataset] = undefined;
   // Podklady výstupu se stahují souběžně (např. los + startovní listina + soupisky)
   await Promise.all(needs.map(async (n) => {
     if (n.dataset === 'main') {
@@ -115,6 +117,7 @@ async function qrFactory(profile) {
   return qrLoading;
 }
 
+/** Připraví náhled. Vrací chybu, když se data nepodařilo stáhnout (už je zobrazená), jinak undefined. */
 export async function refreshPreview({ fresh = false } = {}) {
   const tpl = currentTemplate();
   const seq = ++session.renderSeq;
@@ -171,8 +174,13 @@ export async function refreshPreview({ fresh = false } = {}) {
     docs.push(...built.filter(Boolean));
   } catch (e) {
     if (seq !== session.renderSeq) return;
+    // Stránky předchozího výstupu nesmí zůstat k vytištění
+    clear(els.pages);
+    els.pageCount.textContent = '';
+    els.btnPrint.disabled = true;
+    renderPrintMark();
     reportError(e, targetTnrs()[0], e.dataset, e.round);
-    return;
+    return e;
   }
   if (seq !== session.renderSeq) return;
   current = {

@@ -8,7 +8,7 @@ import { tabList, syncTab, applyTab, addTab, renderTabs, saveSnapshot } from './
 import { visibleTemplates, renderRecent, renderTournamentInfo, renderTournamentHeading, renderTemplateList, renderOptions } from './panel.js';
 import { refreshPreview, targetTnrs } from './preview.js';
 
-export async function loadTournament(input, { fresh = false, fromSnapshot = false } = {}) {
+export async function loadTournament(input, { fromSnapshot = false } = {}) {
   const parsed = typeof input === 'object' ? input : parseTournamentInput(input);
   if (!parsed) {
     setStatus('Zadejte číslo turnaje (např. 1495793) nebo odkaz z chess-results.com.', 'error');
@@ -17,8 +17,7 @@ export async function loadTournament(input, { fresh = false, fromSnapshot = fals
   setBusy(true);
   setStatus(`Stahuji turnaj ${parsed.tnr}…`, 'loading');
   try {
-    if (fresh) source.invalidate(parsed.tnr);
-    const main = await source.get(parsed.tnr, 'main', null, { fresh });
+    const main = await source.get(parsed.tnr, 'main');
     const info = main.info;
     if (info.notFound || (!info.title && !(main.data.players || []).length && !info.menu.length)) {
       source.invalidate(parsed.tnr);
@@ -64,8 +63,8 @@ export async function loadTournament(input, { fresh = false, fromSnapshot = fals
     syncTab();
     renderTabs();
     renderRecent();
-    await refreshPreview({ fresh });
-    if (!fromSnapshot) saveSnapshot(parsed.tnr);
+    const failed = await refreshPreview();
+    if (!failed && !fromSnapshot) saveSnapshot(parsed.tnr);
   } catch (e) {
     reportError(e, parsed.tnr);
   } finally {
@@ -81,17 +80,30 @@ function templateFromArt(art, info) {
 
 /** „Aktualizovat data“: stáhne znovu aktuální stav z chess-results. */
 export async function refreshData() {
-  if (!session.tnr) return;
+  const { tnr } = session;
+  if (!tnr) return;
   setBusy(true);
-  for (const t of new Set([session.tnr, ...targetTnrs()])) source.invalidate(t);
+  // Dosavadní data se při neúspěchu vrátí – výpadek sítě nesmí rozhodčího připravit o to, co už má
+  const old = [...new Set([tnr, ...targetTnrs()])].map((t) => [t, source.snapshot(t)]);
+  for (const [t] of old) source.invalidate(t);
   try {
-    const main = await source.get(session.tnr, 'main', null, { fresh: true });
+    const main = await source.get(tnr, 'main', null, { fresh: true });
+    if (session.tnr !== tnr) return; // mezitím zavřená záložka
     session.rootInfo = main.info;
     renderOptions();
-    await refreshPreview({ fresh: true });
-    saveSnapshot(session.tnr);
+    const failed = await refreshPreview({ fresh: true }); // po úspěchu data i uloží
+    if (failed) throw failed;
   } catch (e) {
-    reportError(e, session.tnr);
+    for (const [t, data] of old) {
+      source.invalidate(t);
+      source.restore(data);
+    }
+    if (session.tnr !== tnr) return;
+    session.rootInfo = source.peek(tnr, 'main')?.info || session.rootInfo;
+    renderOptions();
+    const failed = await refreshPreview();
+    reportError(e, tnr, e.dataset, e.round);
+    if (!failed) setStatus('Aktualizace se nepovedla – zobrazena jsou dříve stažená data', 'error');
   } finally {
     setBusy(false);
     renderTournamentInfo();
