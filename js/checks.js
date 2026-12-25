@@ -1,11 +1,9 @@
 // Kontroly před tiskem: chybějící výsledky v kole a nesoulad kol (např. pořadí po 4. kole,
 // ale los už je na 6. kolo). Bez DOM, takže jde testovat v Node.js.
 
-const LIST_MAX = 8;
+import { plural } from './templates/common.js';
 
-function plural(n, one, few, many) {
-  return n === 1 ? one : n >= 2 && n <= 4 ? few : many;
-}
+const LIST_MAX = 8;
 
 function listText(items) {
   return items.length > LIST_MAX ? `${items.slice(0, LIST_MAX).join(', ')}, …` : items.join(', ');

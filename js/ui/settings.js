@@ -708,13 +708,11 @@ export class SettingsPanel {
         }
       },
     });
-    const d = new Date();
-    const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     add(card, 
       h('h2', {}, 'Záloha nastavení'),
       h('p', { class: 'small' }, 'Nastavení se ukládá v tomto prohlížeči (localStorage). Zálohu do souboru JSON doporučujeme po každé větší úpravě – obsahuje všechny profily (i s logy a vodoznakem), adresu proxy a poslední turnaje.'),
       h('div', { class: 'row wrap' },
-        h('button', { class: 'btn primary', type: 'button', onclick: () => downloadText(`chess-print-zaloha-${stamp}.json`, this.store.exportJson()) }, '⬇ Exportovat zálohu')),
+        h('button', { class: 'btn primary', type: 'button', onclick: () => downloadText(`chess-print-zaloha-${today()}.json`, this.store.exportJson()) }, '⬇ Exportovat zálohu')),
       h('h3', {}, 'Obnovit ze zálohy'),
       file,
       msg,

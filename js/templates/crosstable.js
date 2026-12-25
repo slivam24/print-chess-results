@@ -3,7 +3,7 @@
 // tabulku k ručnímu vyplňování.
 
 import {
-  esc, fmtName, fmtRating, fmtPoints, theadRow, colgroup, bodyRow, noteBlock, pruneEmpty,
+  esc, fmtName, fmtRating, fmtPoints, theadRow, colgroup, bodyRow, noteBlock, pruneEmpty, cellText,
 } from './common.js';
 
 const XT_COLUMNS = [
@@ -19,13 +19,6 @@ const XT_COLUMNS = [
   { key: 'rank', hideEmpty: true, label: 'Poř.', cls: 'c num strong', width: '2.8em', get: (r) => esc(r.rank ?? '') },
   ...[1, 2, 3].map((i) => ({ key: `tb${i}`, hideEmpty: true, label: `PH${i}`, cls: 'c num', width: '3em', def: i === 1, get: (r) => esc(r.tb?.[i - 1] ?? '') })),
 ];
-
-/** Výsledek do buňky: „½“, „1“, „0“, „+“, „−“. */
-function cellText(v) {
-  const t = String(v ?? '').trim();
-  if (!t || t === '*') return '';
-  return t === '-' ? '−' : t;
-}
 
 /**
  * Hráči a matice výsledků v požadovaném pořadí.

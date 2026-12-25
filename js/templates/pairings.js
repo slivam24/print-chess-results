@@ -1,7 +1,7 @@
 // Los kola jednotlivců: běžná tabulka, velká varianta na nástěnku a abecední přehled.
 
 import {
-  esc, fmtName, fmtRating, fmtResult, fmtPoints, fmtDate, byeLabel, theadRow, colgroup,
+  esc, fmtName, fmtRating, fmtResult, fmtPoints, roundSub, byeLabel, theadRow, colgroup,
   bodyRow, playerIndex, collator, noteBlock, pruneEmpty, sectionTitle, SYM_W,
 } from './common.js';
 
@@ -31,14 +31,6 @@ export function enrichPairings(round, players) {
     };
   };
   return round.pairings.map((p) => ({ ...p, white: fill(p.white), black: fill(p.black) }));
-}
-
-function roundSub(round) {
-  if (!round) return '';
-  const parts = [];
-  if (round.date) parts.push(fmtDate(round.date));
-  if (round.time) parts.push(round.time);
-  return parts.join(', ');
 }
 
 function side(s, ctx, fn) {

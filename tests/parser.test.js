@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fixture, parseHtml } from './helpers.js';
 import {
   parseInfo, parseStartList, parseRanking, parsePairings, parseTeamList,
-  parseTeamPairings, parseBoardPairings, detectPageKind, classifyType, parsePage,
+  parseTeamPairings, parseBoardPairings, detectPageKind, classifyType,
   parseNum, parseResult, fmtPoints,
 } from '../js/parser/index.js';
 import { roundFromText } from '../js/parser/dom.js';
@@ -300,17 +300,16 @@ describe('detekce druhu stránky (ruční vložení)', () => {
     test(`${f} → ${kind}`, () => assert.equal(detectPageKind(fixture(f)), kind));
   }
 
-  test('parsePage vrací i metadata', () => {
-    const r = parsePage(fixture('swiss-pairings-r6'));
-    assert.equal(r.kind, 'pairings');
-    assert.equal(r.info.tnr, 1495793);
-    assert.equal(r.data.rounds[0].pairings.length, 31);
+  test('stránka losu obsahuje i metadata turnaje', () => {
+    const doc = fixture('swiss-pairings-r6');
+    assert.equal(parseInfo(doc).tnr, 1495793);
+    assert.equal(parsePairings(doc).rounds[0].pairings.length, 31);
   });
 
   test('neznámé HTML nespadne', () => {
-    const r = parsePage(parseHtml('<html><body><p>nic</p></body></html>'));
-    assert.equal(r.kind, null);
-    assert.equal(r.empty, true);
+    const doc = parseHtml('<html><body><p>nic</p></body></html>');
+    assert.equal(detectPageKind(doc), null);
+    assert.equal(parseInfo(doc).tnr, null);
   });
 });
 

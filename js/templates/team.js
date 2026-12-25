@@ -1,13 +1,8 @@
 // Výstupy pro soutěže družstev: los zápasů a rozpis hráčů na šachovnicích.
 
 import {
-  esc, fmtName, fmtRating, fmtResult, fmtPoints, fmtDate, fmtDateTime, colorLabel, theadRow, colgroup, bodyRow, noteBlock, sectionTitle, pruneEmpty, SYM_W,
+  esc, fmtName, fmtRating, fmtResult, fmtPoints, fmtDateTime, roundSub, colorLabel, theadRow, colgroup, bodyRow, noteBlock, sectionTitle, pruneEmpty, SYM_W,
 } from './common.js';
-
-function roundSub(round) {
-  if (!round) return '';
-  return [round.date ? fmtDate(round.date) : '', round.time || ''].filter(Boolean).join(', ');
-}
 
 /** Kolo ze šachovnic (art=3), případně ze zápasů (art=2). */
 export function teamRound(data, rq) {
