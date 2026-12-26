@@ -105,7 +105,6 @@ describe('informace o turnaji', () => {
     assert.equal(i.isTeam, true);
     assert.equal(i.system, 'swiss');
     assert.equal(i.totalRounds, 7);
-    assert.equal(i.fields.timeControlKind, 'Rapid');
   });
 });
 

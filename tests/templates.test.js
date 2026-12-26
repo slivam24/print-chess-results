@@ -896,6 +896,19 @@ describe('vyhlášení výsledků', () => {
     assert.match(tables[0].rows[0], /<td class="c num strong">1\.<\/td>/);
     assert.equal(templateSettings(p, getTemplate('awards')).fontMode, 'page');
   });
+  test('dělené 3. místo: vyhlásí se oba, i v pořadí kategorie mají stejné místo', () => {
+    const p = defaultProfile();
+    p.templates['ranking-cat'] = { options: { categories: [{ name: 'Všichni', types: ['X'] }] } };
+    const players = swiss.data.main.players.map((x) => ({ ...x, type: 'X' }));
+    const rk = swiss.data.ranking;
+    const tied = { ...rk, rows: rk.rows.map((r, i) => (i === 3 ? { ...r, rank: 3 } : r)) };
+    const places = (id) => {
+      const doc = buildDocument({ tpl: getTemplate(id), info: swiss.info, data: { main: { players }, ranking: tied }, profile: p, round: 6 });
+      return doc.blocks.filter((b) => b.type === 'table').map((t) => t.rows.slice(0, 5).map((r) => r.match(/<td class="c num strong">(\d+)/)[1]).join());
+    };
+    assert.deepEqual(places('awards'), ['1,2,3,3', '1,2,3,3']);
+    assert.equal(places('ranking-cat').at(-1), '1,2,3,3,5');
+  });
 });
 
 describe('nejlepší na šachovnicích (družstva, Board list)', () => {

@@ -39,6 +39,8 @@ const TABS = [
   ['backup', 'Záloha'],
 ];
 
+const NOT_SAVED = 'Import se do prohlížeče neuložil (plné úložiště) – po zavření stránky zmizí.';
+
 export class SettingsPanel {
   constructor(root, { store, getTemplate, getOptionsContext, onChange, onClose, testProxy }) {
     this.root = root;
@@ -172,9 +174,13 @@ export class SettingsPanel {
           const r = this.store.importProfiles(text);
           this.onChange();
           this.render();
+          const saved = this.checkSaved();
           // render() vytvoří nový panel – zprávu ukážeme v něm
           const out = this.root.querySelector('.transfer-msg');
-          if (out) {
+          if (out && !saved) {
+            out.textContent = NOT_SAVED;
+            out.className = 'small manual-err transfer-msg';
+          } else if (out) {
             out.textContent = `Hotovo. ${r.added.length ? `Přidáno: ${r.added.join(', ')}. ` : ''}${r.replaced.length ? `Aktualizováno: ${r.replaced.join(', ')}.` : ''}`;
             out.className = 'small manual-ok transfer-msg';
           }
@@ -404,12 +410,14 @@ export class SettingsPanel {
       h('p', { class: 'help' }, 'Obrázky jdou s profilem i do exportu profilů (pro jiný počítač) a do zálohy.'));
   }
 
-  /** Po přidání obrázku: uloží hned a upozorní, když se nevejde do úložiště prohlížeče. */
+  /** Po přidání obrázku nebo importu: uloží hned a upozorní, když se nevejde do úložiště prohlížeče. Vrací, zda se uložilo. */
   checkSaved() {
     this.store.flush();
     if (this.store.lastSaveError) {
       alert('Nastavení se nepodařilo uložit – úložiště prohlížeče je plné. Odeberte některé obrázky nebo použijte menší (méně podrobné) soubory.');
+      return false;
     }
+    return true;
   }
 
   // --- Záhlaví a zápatí ---------------------------------------------------------
@@ -701,9 +709,10 @@ export class SettingsPanel {
           this.onChange({ proxyChanged: true });
           this.render();
           // render() vytvoří nový panel – zprávu ukážeme v něm
+          const saved = this.checkSaved();
           const out = this.root.querySelector('.backup-msg');
-          out.textContent = 'Nastavení bylo obnoveno ze zálohy.';
-          out.className = 'small manual-ok backup-msg';
+          out.textContent = saved ? 'Nastavení bylo obnoveno ze zálohy.' : NOT_SAVED;
+          out.className = `small ${saved ? 'manual-ok' : 'manual-err'} backup-msg`;
         } catch (err) {
           msg.textContent = `Import se nepovedl: ${err.message}`;
           msg.className = 'small manual-err backup-msg';

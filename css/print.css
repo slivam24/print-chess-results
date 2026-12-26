@@ -227,7 +227,6 @@ table.grid.boards tr.total-row td.res { border: .8pt solid #000 !important; }
 .sl-result .lbl { color: var(--grey); }
 .sl-box { display: inline-flex; align-items: center; gap: 1.5mm; font-weight: 700; }
 .sl-box .sq { display: inline-block; width: 3.6mm; height: 3.6mm; border: .6pt solid #000; }
-.sl-known { margin-left: auto; color: var(--grey); }
 
 /* --- Tisk -------------------------------------------------------------- */
 @media print {

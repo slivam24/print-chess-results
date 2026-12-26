@@ -23,6 +23,11 @@ describe('kontrola výsledků', () => {
     assert.match(w[0], /Kolo 5: na chess-results chybí 2 výsledky \(šachovnice 2, 7\)/);
   });
 
+  test('šachovnice bez čísla se označí pořadím v kole', () => {
+    const data = { pairings: { rounds: [{ round: 5, published: true, hasResults: true, pairings: [pair(null, played), pair(null, open)] }] } };
+    assert.match(resultChecks({ tpl: ranking, info: swiss, data, round: 5 })[0], /šachovnice 2\)/);
+  });
+
   test('kompletní kolo bez upozornění; volno se nepočítá', () => {
     const data = { pairings: { rounds: [{ round: 5, published: true, hasResults: true, pairings: [pair(1, played), { board: 2, white: { name: 'X' }, black: null, result: open }] }] } };
     assert.deepEqual(resultChecks({ tpl: ranking, info: swiss, data, round: 5 }), []);

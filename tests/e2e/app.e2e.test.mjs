@@ -667,6 +667,28 @@ test('zavření záložky během stahování otevře sousední turnaj, ale nezru
   await context.close();
 });
 
+test('import, který se nevejde do úložiště, nehlásí úspěch (profily i záloha)', async () => {
+  const { page, errors, context } = await newApp();
+  const dialogs = [];
+  page.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); });
+  await page.click('#btn-settings');
+  const [profiles, backup] = await page.evaluate(() => {
+    const { store } = window.chessPrint;
+    const out = [store.exportProfiles(), store.exportJson()];
+    Storage.prototype.setItem = () => { throw new Error('QuotaExceeded'); };
+    return out;
+  });
+  for (const [tab, msg, text] of [['Profily', '.transfer-msg', profiles], ['Záloha', '.backup-msg', backup]]) {
+    dialogs.length = 0;
+    await page.locator('#side-settings').getByRole('tab', { name: tab }).click();
+    await page.locator('#side-settings input[type=file][accept^=".json"]').first().setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+    await page.locator(msg, { hasText: 'neuložil' }).waitFor({ timeout: 3000 });
+    assert.match(dialogs.at(-1), /úložiště prohlížeče je plné/);
+  }
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('nastavení: pořadí profilů se projeví v horním výběru, obnova zálohy nechá potvrzení', async () => {
   const { page, errors, context } = await newApp();
   const names = () => page.locator('#profile-select option').allInnerTexts();
