@@ -13,6 +13,7 @@ export const CHANGELOG = [
       'Oprava: dvě okna appky si už navzájem nemažou značky „Vytištěno“.',
       'Oprava: po zavření záložky během stahování se otevře sousední turnaj, ne prázdná plocha.',
       'Oprava: když se import profilů nebo zálohy nevejde do úložiště prohlížeče, appka to řekne – dřív hlásila úspěch.',
+      'Oprava: Ctrl+P během načítání už nevytiskne předchozí listinu – na papíře bude jen upozornění, ať tisk zopakujete.',
       'Oprava: po nepovedené obnově ze zálohy jde hned vybrat znovu stejný soubor.',
       'Oprava: po ručním vložení losu nového kola se to kolo samo vybere.',
       'Oprava: hráči na děleném místě mají ve vyhlášení výsledků i v pořadí kategorií stejné místo a nikdo z nich nechybí.',
