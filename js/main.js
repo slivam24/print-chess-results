@@ -68,7 +68,7 @@ function init() {
       store.update((s) => {
         s.ui.tabs = [{ tnr: old.tnr, title: '', profileId: s.activeProfileId, templateId: session.templateId, round: 'auto', group: old.tnr }];
         s.ui.activeTab = old.tnr;
-      }, { silent: true });
+      });
     }
   }
   renderTabs();

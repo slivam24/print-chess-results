@@ -369,7 +369,7 @@ export function titleLines(title, mode = 'same') {
  * Záhlaví stránky z profilu.
  * outputTitle: název výstupu („Los 7. kola“), outputSub: doplněk (datum a čas kola).
  */
-export function renderHeader(profile, info, { outputTitle, outputSub, vars = {}, compact = false, qr = '' } = {}) {
+export function renderHeader(profile, info, { outputTitle, outputSub, vars = {}, qr = '' } = {}) {
   const h = profile.header || {};
   const v = infoVars(info, vars);
   const title = fillVars(h.title ?? '{turnaj}', v);
@@ -391,7 +391,7 @@ export function renderHeader(profile, info, { outputTitle, outputSub, vars = {},
   };
   const showBar = h.enabled !== false && (title || subtitle || right.length || logos.length);
   const bar = showBar
-    ? `<div class="hd-bar${compact ? ' compact' : ''}${h.align === 'left' ? '' : ' center'}">
+    ? `<div class="hd-bar${h.align === 'left' ? '' : ' center'}">
         ${logoBox('left')}
         <div class="hd-main">
           ${title ? `<div class="hd-title">${titleLines(title, h.titleLines)}</div>` : ''}
@@ -412,7 +412,7 @@ export function renderHeader(profile, info, { outputTitle, outputSub, vars = {},
 }
 
 /** Zápatí: vrací funkci (strana, počet stran) → HTML. */
-export function renderFooter(profile, info, { vars = {}, fetchedAt } = {}) {
+export function renderFooter(profile, info, { vars = {} } = {}) {
   const f = profile.footer || {};
   if (f.enabled === false) return null;
   const v = infoVars(info, vars);

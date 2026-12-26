@@ -4,6 +4,16 @@
 
 export const CHANGELOG = [
   {
+    date: '2026-12-26',
+    items: [
+      'Oprava: kategorie uložená v profilu, kterou v turnaji nikdo nemá, už nevytiskne prázdnou listinu – vypíší se všichni hráči s upozorněním.',
+      'Oprava: dokud se připravuje nový náhled, tlačítko Tisknout nejde použít – dřív mohlo vytisknout předchozí výstup.',
+      'Oprava: import dvou stejně pojmenovaných profilů už žádný neztratí.',
+      'Oprava: po „Aktualizovat data“ se čerstvě stáhnou i ostatní výstupy, ne jen ten zobrazený.',
+      'Oprava: dvě okna appky si už navzájem nemažou značky „Vytištěno“.',
+    ],
+  },
+  {
     date: '2026-12-25',
     items: [
       'Oprava: když se „Aktualizovat data“ nepovede (výpadek sítě), zůstanou dříve stažená i ručně vložená data a jde z nich dál tisknout.',

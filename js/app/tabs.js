@@ -29,7 +29,7 @@ export function syncTab() {
       title: (session.rootInfo && session.rootInfo.title) || t.title,
     });
     s.ui.activeTab = session.tnr;
-  }, { silent: true });
+  });
 }
 
 /** Přidá záložku nového turnaje (stav se doplní při syncTab). */
@@ -38,7 +38,7 @@ export function addTab(tnr, title) {
     s.ui.tabs = [...(s.ui.tabs || []), {
       tnr, title: title || '', profileId: s.activeProfileId, templateId: session.templateId, round: 'auto', group: tnr,
     }];
-  }, { silent: true });
+  });
 }
 
 /** Nastaví appku podle záložky (profil, výstup, kolo, skupina). */
@@ -78,7 +78,7 @@ export function closeTab(tnr) {
   store.update((s) => {
     s.ui.tabs = s.ui.tabs.filter((t) => t.tnr !== tnr);
     if (s.ui.activeTab === tnr) s.ui.activeTab = null;
-  }, { silent: true });
+  });
   if (tnr === session.tnr) {
     const rest = tabList();
     const next = rest[Math.min(i, rest.length - 1)];

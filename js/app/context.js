@@ -78,5 +78,5 @@ export function updateTemplateSettings(tplId, fn) {
     const p = s.profiles.find((x) => x.id === s.activeProfileId);
     p.templates[tplId] = p.templates[tplId] || {};
     fn(p.templates[tplId]);
-  }, { silent: true });
+  });
 }

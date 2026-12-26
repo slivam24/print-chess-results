@@ -67,7 +67,7 @@ async function render(page, tplId, { round = 'auto', orientation, fontMode, opti
     cp.store.update((s) => {
       const p = s.profiles.find((x) => x.id === s.activeProfileId);
       p.templates[tplId] = { ...(p.templates[tplId] || {}), orientation, fontMode, options: { ...((p.templates[tplId] || {}).options || {}), ...(options || {}) } };
-    }, { silent: true });
+    });
     cp.session.round = round;
     const before = cp.renders;
     cp.selectTemplate(tplId);
@@ -187,7 +187,7 @@ test('záhlaví na 2 řádky s logy, sponzoři v zápatí a vodoznak', async (t)
       p.footer.sponsorsText = 'Děkujeme partnerům:';
       p.footer.sponsors = Array.from({ length: 10 }, (_, i) => ({ src: img(300, 100, '#27ae60'), height: 10, gray: i % 2 === 0 }));
       p.page.watermark = { src: img(400, 400, '#8e44ad'), opacity: 10, color: 'gray', size: 70 };
-    }, { silent: true });
+    });
   });
   await checkAll(t, page, [['ranking', {}], ['startlist', {}], ['pairings', { round: 7 }]]);
   const info = await page.evaluate(() => ({
@@ -235,7 +235,7 @@ test('šířky sloupců: zaškrtávátka min. a max.', async (t) => {
   /** Šířky sloupců (th) první tabulky podle klíče sloupce a zda se v nich něco zalomilo. */
   const measure = (cols) => page.evaluate(async ({ cols }) => {
     const cp = window.chessPrint;
-    cp.store.update((s) => { const p = s.profiles.find((x) => x.id === s.activeProfileId); p.templates.startlist = { orientation: 'portrait', fontMode: 'fixed', columns: cols }; }, { silent: true });
+    cp.store.update((s) => { const p = s.profiles.find((x) => x.id === s.activeProfileId); p.templates.startlist = { orientation: 'portrait', fontMode: 'fixed', columns: cols }; });
     const before = cp.renders;
     cp.selectTemplate('startlist');
     while (cp.renders === before) await new Promise((r) => setTimeout(r, 20));
@@ -269,7 +269,7 @@ test('šířky sloupců: zaškrtávátka min. a max.', async (t) => {
 test('pevná velikost záhlaví: stejný nadpis ve všech režimech písma', async () => {
   const { page, errors } = await openTournament(['swiss-main', 'swiss-pairings-r7', 'swiss-ranking-r6']);
   const sizes = async (fontSize) => {
-    await page.evaluate((fs) => window.chessPrint.store.update((s) => { s.profiles.find((p) => p.id === s.activeProfileId).header.fontSize = fs; }, { silent: true }), fontSize);
+    await page.evaluate((fs) => window.chessPrint.store.update((s) => { s.profiles.find((p) => p.id === s.activeProfileId).header.fontSize = fs; }), fontSize);
     const out = [];
     for (const [tplId, fontMode] of [['startlist', 'fixed'], ['startlist', 'max'], ['ranking', 'page'], ['pairings', 'max']]) {
       await render(page, tplId, { fontMode, round: tplId === 'pairings' ? 7 : 'auto' });

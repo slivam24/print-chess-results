@@ -90,7 +90,6 @@ export function parseInfo(doc, { tnr } = {}) {
     tnr: selfTnr,
     title: parseTitle(doc),
     fields: {},
-    rawFields: [],
     lastUpdate: null,
     lastUpdateText: null,
     groups: [],
@@ -116,7 +115,6 @@ export function parseInfo(doc, { tnr } = {}) {
       continue;
     }
     const value = text(cells[1]);
-    info.rawFields.push({ label, value });
     const key = infoKey(label);
     if (key && info.fields[key] == null) info.fields[key] = value;
     if (/^(time control|bedenkzeit|tempo)/i.test(norm(label))) {
@@ -190,9 +188,6 @@ export function parseInfo(doc, { tnr } = {}) {
 
   // Seznam dostupných stránek (art) z menu
   info.availableArts = [...new Set(info.menu.flatMap((m) => m.items.map((it) => it.art)).filter((a) => a != null))];
-
-  // Turnaj bez zobrazených detailů (starý turnaj) – appka/proxy to musí řešit postbackem
-  info.detailsHidden = !!doc.querySelector('#cb_alleDetails, input[name="cb_alleDetails"]');
 
   return info;
 }

@@ -193,7 +193,7 @@ export function renderTournamentHeading() {
 
 export function selectTemplate(id) {
   session.templateId = id;
-  store.update((s) => { s.ui.lastTemplate = id; }, { silent: true });
+  store.update((s) => { s.ui.lastTemplate = id; });
   renderTemplateList();
   refreshPreview();
   refreshSettings();

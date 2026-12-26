@@ -263,7 +263,7 @@ test('knihovna obrázků: nahrání na jednom místě, výběr loga, 10 sponzor�
   });
   // Starší verze appky uložila velké PNG do knihovny (převod z profilu)
   await page.evaluate((png) => {
-    window.chessPrint.store.update((s) => { s.images.push({ id: 'stare-logo', name: 'Staré logo', src: png }); }, { silent: true });
+    window.chessPrint.store.update((s) => { s.images.push({ id: 'stare-logo', name: 'Staré logo', src: png }); });
   }, pngs[11]);
   const oldLen = pngs[11].length;
   const panel = page.locator('#side-settings');
@@ -319,7 +319,7 @@ test('knihovna obrázků: nahrání na jednom místě, výběr loga, 10 sponzor�
   assert.equal(await page.evaluate(() => window.chessPrint.store.profile.page.watermark.img), 'stare-logo');
 
   // Náhled: logo, sponzoři i vodoznak se vysází z knihovny
-  await page.evaluate(() => window.chessPrint.store.update((s) => { s.profiles.find((p) => p.id === s.activeProfileId).footer.enabled = true; }, { silent: true }));
+  await page.evaluate(() => window.chessPrint.store.update((s) => { s.profiles.find((p) => p.id === s.activeProfileId).footer.enabled = true; }));
   await rendered(page, () => page.evaluate(() => window.chessPrint.refreshPreview()));
   const pv = await page.evaluate(() => ({
     logo: document.querySelectorAll('#pages .page:first-child .hd-logo img').length,
@@ -463,7 +463,7 @@ test('rozpis šachovnic: sestava ze soupisky jen podle aktuální soupisky (star
     const body = art === '16' ? roster : pages[art];
     route.fulfill(body ? { status: 200, contentType: 'text/html; charset=utf-8', body } : { status: 404, body: 'nenalezeno' });
   });
-  await page.evaluate((p) => window.chessPrint.store.update((s) => { s.proxyUrl = p; }, { silent: true }), `${base}proxy`);
+  await page.evaluate((p) => window.chessPrint.store.update((s) => { s.proxyUrl = p; }), `${base}proxy`);
   await page.evaluate(async () => {
     const cp = window.chessPrint;
     await cp.loadTournament({ tnr: 1464724 });
@@ -496,7 +496,7 @@ test('los zápasů družstev: volba „body před kolem“ doplní body z pořad
     const body = pages[art];
     route.fulfill(body ? { status: 200, contentType: 'text/html; charset=utf-8', body } : { status: 404, body: 'nenalezeno' });
   });
-  await page.evaluate((p) => window.chessPrint.store.update((s) => { s.proxyUrl = p; }, { silent: true }), `${base}proxy`);
+  await page.evaluate((p) => window.chessPrint.store.update((s) => { s.proxyUrl = p; }), `${base}proxy`);
   await page.evaluate(async () => {
     const cp = window.chessPrint;
     await cp.loadTournament({ tnr: 1464724 });
@@ -525,7 +525,7 @@ async function proxiedApp(pages) {
     if (net.fail(art) || !pages[art]) await route.abort();
     else await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fixture(pages[art]) });
   });
-  await app.page.evaluate((p) => window.chessPrint.store.update((s) => { s.proxyUrl = p; }, { silent: true }), `${base}proxy`);
+  await app.page.evaluate((p) => window.chessPrint.store.update((s) => { s.proxyUrl = p; }), `${base}proxy`);
   const idle = () => app.page.waitForFunction(() => !window.chessPrint.session.busy && !document.querySelector('#status.loading'));
   const refresh = async () => { await app.page.click('#btn-refresh'); await idle(); };
   return { ...app, net, idle, refresh };
@@ -560,6 +560,22 @@ test('výpadek sítě při „Aktualizovat data“: stažená data zůstanou, ci
   await idle();
   assert.equal(await page.locator('#pages .page').count(), 0);
   assert.equal(await page.locator('#btn-print').isDisabled(), true);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('během stahování nejde vytisknout předchozí výstup', async () => {
+  const { page, errors, context, net, idle } = await proxiedApp({ '': 'swiss-main', 1: 'swiss-ranking-r6', 2: 'swiss-pairings-r7' });
+  await page.evaluate(() => window.chessPrint.loadTournament('1495793'));
+  await rendered(page, () => page.evaluate(() => window.chessPrint.selectTemplate('startlist')));
+  const locked = () => page.locator('#btn-print').isDisabled();
+  assert.equal(await locked(), false);
+  net.delay = () => 700;
+  await page.evaluate(() => window.chessPrint.selectTemplate('ranking'));
+  assert.equal(await locked(), true);
+  await idle();
+  assert.match(await page.locator('#pages').innerText(), /Pořadí po 6\. kole/);
+  assert.equal(await locked(), false);
   assert.deepEqual(errors, []);
   await context.close();
 });
