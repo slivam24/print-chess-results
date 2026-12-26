@@ -5,7 +5,7 @@ import { DATASETS } from '../source.js';
 import { h, clear, $, readFileText } from '../ui/dom.js';
 import { applyZoom, refreshPreview } from './preview.js';
 import { visibleTemplates, selectTemplate, stepRound, renderTournamentInfo, renderTemplateList } from './panel.js';
-import { loadTournament } from './loader.js';
+import { loadTournament, cancelLoad } from './loader.js';
 
 /** Posuvník mezi panelem a náhledem – šířka panelu se pamatuje. */
 export function setupSplitter() {
@@ -74,6 +74,9 @@ export function setupManualDialog() {
     if (pasted) texts.push({ name: 'vložený text', html: pasted });
     if (!texts.length) { out.textContent = 'Vyberte soubor nebo vložte zdrojový kód.'; return; }
     clear(out);
+    // Běžící aktualizace by vloženou stránku při výpadku sítě zahodila
+    const cancelled = !!session.tnr && session.busy === session.tnr;
+    if (cancelled) cancelLoad();
     let lastTnr = null;
     for (const t of texts) {
       try {
@@ -87,9 +90,9 @@ export function setupManualDialog() {
     }
     $('#manual-files').value = '';
     $('#manual-text').value = '';
-    if (lastTnr) {
-      if (session.tnr === lastTnr) {
-        session.rootInfo = source.peek(lastTnr, 'main').info;
+    if (lastTnr || cancelled) {
+      if (!lastTnr || session.tnr === lastTnr) {
+        session.rootInfo = source.peek(session.tnr, 'main')?.info || session.rootInfo;
         renderTournamentInfo();
         renderTemplateList();
         refreshPreview();
