@@ -11,6 +11,8 @@ export const CHANGELOG = [
       'Oprava: import dvou stejně pojmenovaných profilů už žádný neztratí.',
       'Oprava: po „Aktualizovat data“ se čerstvě stáhnou i ostatní výstupy, ne jen ten zobrazený.',
       'Oprava: dvě okna appky si už navzájem nemažou značky „Vytištěno“.',
+      'Oprava: po zavření záložky během stahování se otevře sousední turnaj, ne prázdná plocha.',
+      'Oprava: změna pořadí profilů se hned projeví i v horním výběru a po obnově ze zálohy zůstane vidět potvrzení.',
     ],
   },
   {

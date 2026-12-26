@@ -17,7 +17,7 @@ export async function loadTournament(input, { fromSnapshot = false } = {}) {
     return;
   }
   const job = ++lastJob;
-  setBusy(true);
+  setBusy(parsed.tnr);
   setStatus(`Stahuji turnaj ${parsed.tnr}…`, 'loading');
   try {
     const main = await source.get(parsed.tnr, 'main');
@@ -87,7 +87,7 @@ export async function refreshData() {
   const { tnr } = session;
   if (!tnr) return;
   const job = ++lastJob;
-  setBusy(true);
+  setBusy(tnr);
   // Dosavadní data se při neúspěchu vrátí – výpadek sítě nesmí rozhodčího připravit o to, co už má
   const old = [...new Set([tnr, ...targetTnrs()])].map((t) => [t, source.snapshot(t)]);
   for (const [t] of old) source.invalidate(t);
@@ -134,6 +134,7 @@ export function reportError(e, tnr, dataset, round) {
   showWarnings(items, 'error');
 }
 
+/** Právě stahovaný turnaj (tnr), nebo false. */
 export function setBusy(b) {
   session.busy = b;
   els.btnLoad.disabled = b;
