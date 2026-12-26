@@ -390,7 +390,7 @@ test('nadpis jen pro jeden turnaj: ostatní turnaje se stejným profilem se nezm
   await page.keyboard.press('Enter');
   await page.keyboard.type('Vršovický open', { delay: 60 });
   assert.equal(await ta.inputValue(), 'Šachový festival 2026\nVršovický open');
-  await page.waitForFunction(() => document.querySelectorAll('#pages .page:first-child .hd-title-line').length === 2, null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelectorAll('#pages .page:first-child .hd-title-line')[1]?.textContent === 'Vršovický open', null, { timeout: 10000 });
   assert.deepEqual(await page.locator('#pages .page:first-child .hd-title-line').allInnerTexts(), ['Šachový festival 2026', 'Vršovický open']);
   assert.match(await page.locator('#tournament-heading summary').innerText(), /vlastní/);
   // druhý turnaj (stejný profil): nadpis z profilu = název z chess-results
@@ -698,6 +698,11 @@ test('nastavení: pořadí profilů se projeví v horním výběru, obnova zálo
   assert.deepEqual(await names(), [before[1], before[0], ...before.slice(2)]);
   await page.getByRole('tab', { name: 'Záloha' }).click();
   const backup = await page.evaluate(() => window.chessPrint.store.exportJson());
+  // Po chybě se výběr vyprázdní, aby šel stejný soubor vybrat znovu
+  page.once('dialog', (d) => d.accept());
+  await page.locator('#side-settings input[type=file]').setInputFiles({ name: 'zaloha.json', mimeType: 'application/json', buffer: Buffer.from('{') });
+  await page.locator('.backup-msg', { hasText: 'Import se nepovedl' }).waitFor({ timeout: 3000 });
+  assert.equal(await page.locator('#side-settings input[type=file]').inputValue(), '');
   page.once('dialog', (d) => d.accept());
   await page.locator('#side-settings input[type=file]').setInputFiles({ name: 'zaloha.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
   await page.locator('.backup-msg', { hasText: 'Nastavení bylo obnoveno ze zálohy.' }).waitFor({ timeout: 3000 });

@@ -702,8 +702,9 @@ export class SettingsPanel {
       type: 'file', accept: '.json,application/json',
       onchange: async (e) => {
         const f = e.target.files[0];
+        e.target.value = ''; // jinak by opakovaný výběr stejného souboru nic neudělal
         if (!f) return;
-        if (!confirm('Import nahradí všechna současná nastavení a profily. Pokračovat?')) { e.target.value = ''; return; }
+        if (!confirm('Import nahradí všechna současná nastavení a profily. Pokračovat?')) return;
         try {
           this.store.importJson(await readFileText(f));
           this.onChange({ proxyChanged: true });
