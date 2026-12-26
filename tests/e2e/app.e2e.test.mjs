@@ -636,6 +636,55 @@ test('souběh: přepnutí výstupu během aktualizace – data se uloží, při 
   await context.close();
 });
 
+test('zavření záložky během stahování otevře sousední turnaj, ale nezruší právě otevíraný', async () => {
+  const { page, errors, context, net, idle } = await proxiedApp({});
+  await page.unroute('**/proxy?**');
+  await page.route('**/proxy?**', async (route) => {
+    await new Promise((r) => setTimeout(r, net.delay()));
+    await route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: fixture(/1464724/.test(route.request().url()) ? 'team-main' : 'swiss-main') });
+  });
+  const load = (tnr) => page.evaluate((t) => window.chessPrint.loadTournament(t), tnr);
+  const open = () => page.evaluate(() => window.chessPrint.session.tnr);
+  await load('1464724');
+  await load('1495793');
+  await page.evaluate(() => window.chessPrint.selectTemplate('startlist'));
+  await idle();
+  net.delay = () => 600;
+  await page.click('#btn-refresh');
+  await page.click('.tab.active .tab-close');
+  await idle();
+  assert.equal(await open(), 1464724);
+  await page.waitForTimeout(700); // opožděná odpověď zavřeného turnaje nic nezmění
+  assert.equal(await open(), 1464724);
+  assert.equal(await page.locator('.tab').count(), 1);
+  assert.ok(await page.locator('#pages .page').count() > 0);
+  // Otevírá se nový turnaj a uživatel zavře ten dosavadní → otevře se nový
+  await page.evaluate(() => { window.chessPrint.loadTournament('1495794'); });
+  await page.click('.tab.active .tab-close');
+  await idle();
+  assert.equal(await open(), 1495794);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('nastavení: pořadí profilů se projeví v horním výběru, obnova zálohy nechá potvrzení', async () => {
+  const { page, errors, context } = await newApp();
+  const names = () => page.locator('#profile-select option').allInnerTexts();
+  const before = await names();
+  await page.click('#btn-settings');
+  await page.locator('.profile-list [title="Posunout dolů"]').first().click();
+  assert.deepEqual(await names(), [before[1], before[0], ...before.slice(2)]);
+  await page.getByRole('tab', { name: 'Záloha' }).click();
+  const backup = await page.evaluate(() => window.chessPrint.store.exportJson());
+  page.once('dialog', (d) => d.accept());
+  await page.locator('#side-settings input[type=file]').setInputFiles({ name: 'zaloha.json', mimeType: 'application/json', buffer: Buffer.from(backup) });
+  await page.locator('.backup-msg', { hasText: 'Nastavení bylo obnoveno ze zálohy.' }).waitFor({ timeout: 3000 });
+  await page.waitForTimeout(400); // ani po překreslení náhledu
+  assert.match(await page.locator('.backup-msg').innerText(), /obnoveno/);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
 test('souběh: ze dvou rychle zvolených turnajů zůstane otevřený ten druhý', async () => {
   const { page, errors, context, idle } = await proxiedApp({});
   await page.unroute('**/proxy?**');

@@ -4,7 +4,7 @@ import { store, source, session, els, setStatus, showWarnings } from './context.
 import { getTemplate } from '../templates/index.js';
 import { fmtDateTime } from '../templates/common.js';
 import { h, clear, $ } from '../ui/dom.js';
-import { loadTournament } from './loader.js';
+import { loadTournament, setBusy } from './loader.js';
 import { renderProfileSelect, renderTournamentInfo, renderTournamentHeading, renderTemplateList, renderOptions, renderRecent } from './panel.js';
 import { refreshSettings } from './settingsHost.js';
 import { renderPrintMark } from './printing.js';
@@ -83,6 +83,8 @@ export function closeTab(tnr) {
     const rest = tabList();
     const next = rest[Math.min(i, rest.length - 1)];
     showEmpty();
+    // Stahování zavřeného turnaje už nikdo nepotřebuje; otevírá-li se právě jiný turnaj, má přednost
+    if (session.busy === tnr) setBusy(false);
     if (next) switchTab(next.tnr);
   }
   renderTabs();

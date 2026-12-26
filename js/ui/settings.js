@@ -119,8 +119,8 @@ export class SettingsPanel {
       const active = p.id === s.activeProfileId;
       list.append(h('li', { class: active ? 'active' : '' },
         h('span', { class: 'p-name', title: 'Přepnout na tento profil', onclick: () => { this.store.setActiveProfile(p.id); this.onChange(); this.render(); } }, (active ? '● ' : '○ ') + p.name),
-        h('button', { class: 'btn icon small', type: 'button', title: 'Posunout nahoru', disabled: i === 0, onclick: () => { this.store.moveProfile(p.id, -1); this.render(); } }, '↑'),
-        h('button', { class: 'btn icon small', type: 'button', title: 'Posunout dolů', disabled: i === s.profiles.length - 1, onclick: () => { this.store.moveProfile(p.id, 1); this.render(); } }, '↓'),
+        h('button', { class: 'btn icon small', type: 'button', title: 'Posunout nahoru', disabled: i === 0, onclick: () => { this.store.moveProfile(p.id, -1); this.onChange(); this.render(); } }, '↑'),
+        h('button', { class: 'btn icon small', type: 'button', title: 'Posunout dolů', disabled: i === s.profiles.length - 1, onclick: () => { this.store.moveProfile(p.id, 1); this.onChange(); this.render(); } }, '↓'),
         h('button', { class: 'btn small', type: 'button', title: 'Vytvořit kopii profilu', onclick: () => { this.store.duplicateProfile(p.id); this.onChange(); this.render(); } }, 'Duplikovat'),
         h('button', { class: 'btn small', type: 'button', title: 'Uložit profil do souboru (pro jiný počítač)', onclick: () => downloadText(`chess-print-profil-${fileSlug(p.name)}-${today()}.json`, this.store.exportProfiles([p.id])) }, '⬇ Export'),
         h('button', {
@@ -689,7 +689,7 @@ export class SettingsPanel {
   // --- Záloha ----------------------------------------------------------------
 
   renderBackup(card) {
-    const msg = h('div', { class: 'small', style: { marginTop: '6px' } });
+    const msg = h('div', { class: 'small backup-msg', style: { marginTop: '6px' } });
     const file = h('input', {
       type: 'file', accept: '.json,application/json',
       onchange: async (e) => {
@@ -698,13 +698,15 @@ export class SettingsPanel {
         if (!confirm('Import nahradí všechna současná nastavení a profily. Pokračovat?')) { e.target.value = ''; return; }
         try {
           this.store.importJson(await readFileText(f));
-          msg.textContent = 'Nastavení bylo obnoveno ze zálohy.';
-          msg.className = 'small manual-ok';
           this.onChange({ proxyChanged: true });
           this.render();
+          // render() vytvoří nový panel – zprávu ukážeme v něm
+          const out = this.root.querySelector('.backup-msg');
+          out.textContent = 'Nastavení bylo obnoveno ze zálohy.';
+          out.className = 'small manual-ok backup-msg';
         } catch (err) {
           msg.textContent = `Import se nepovedl: ${err.message}`;
-          msg.className = 'small manual-err';
+          msg.className = 'small manual-err backup-msg';
         }
       },
     });
