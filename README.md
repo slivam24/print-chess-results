@@ -29,6 +29,7 @@ Rozhraní je česky, appka nemá backend a nepotřebuje build.
 6. [Profily, záhlaví a záloha](#profily-záhlaví-a-záloha)
 7. [Když něco nejde](#když-něco-nejde)
 8. [Vývoj a testy](#vývoj-a-testy)
+9. [Licence](#licence)
 
 ---
 
@@ -308,3 +309,7 @@ Struktura projektu, datový model a návod na přidání nového výstupu: **[do
 - **Většina práce není UI, ale data a tisk** – parser a šablony jsou čisté funkce (HTML → data → HTML), které framework nepotřebují
   a dají se testovat v Node.js. Rozhraní je jedna obrazovka s formuláři, na kterou stačí malý pomocník `h()`.
 - Tiskové šablony jsou obyčejné moduly – nový výstup = jeden soubor a jeden řádek v registru.
+
+## Licence
+
+[MIT](LICENSE). Knihovna pro QR kódy (`js/vendor/qrcode.mjs`, Kazuhiko Arase) je také pod licencí MIT.
