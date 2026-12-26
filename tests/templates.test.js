@@ -109,6 +109,20 @@ describe('vykreslení šablon jednotlivců', () => {
     assert.match(titles, /U1800 \(B\)/);
   });
 
+  test('kategorie, kterou v turnaji nikdo nemá: všichni hráči a upozornění', () => {
+    for (const id of ['startlist', 'alphalist', 'club-roster', 'ranking']) {
+      const p = defaultProfile();
+      const build = () => buildDocument({ tpl: getTemplate(id), info: swiss.info, data: swiss.data, profile: p, round: 6 });
+      const all = build();
+      p.templates[id] = { options: { category: 'U99' } };
+      const doc = build();
+      assert.equal(html(doc), html(all), id);
+      assert.equal(doc.sub, all.sub, id);
+      assert.match(doc.warnings.join(), /Kategorii U99 .* nikdo nemá/, id);
+      assert.doesNotMatch(all.warnings.join(), /nikdo nemá/, id);
+    }
+  });
+
   describe('soupisky škol (klubů) u jednotlivců', () => {
     const school = (name, club, startNo, rating = 0) => ({ startNo, title: '', name, fideId: null, fed: 'CZE', rating, ratingNat: null, club, type: '', group: '', sex: '' });
     const players = [

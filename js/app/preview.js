@@ -126,6 +126,7 @@ export async function refreshPreview({ fresh = false } = {}) {
   const seq = ++session.renderSeq;
   syncTab();
   current = null;
+  els.btnPrint.disabled = true; // než je nový náhled hotový, jsou v něm stránky předchozího výstupu
   if (!tpl || !session.rootInfo) return;
   setStatus('Připravuji náhled…', 'loading');
   showWarnings([]);
@@ -186,16 +187,16 @@ export async function refreshPreview({ fresh = false } = {}) {
     return e;
   }
   if (seq !== session.renderSeq) return;
+  // Loga v záhlaví / zápatí a vodoznak musí být načtené dřív, než se změří výška záhlaví a zápatí
+  // (nenačtený obrázek nemá šířku – loga by se po načtení zalomila a stránka přetekla)
+  await preloadImages(docs);
+  if (seq !== session.renderSeq) return;
   current = {
     tpl,
     docs,
     key: printKeyFor(tpl, docs.map((d) => d.round ?? '').join(',')),
     hash: docs.length ? hashString(docs.map((d) => d.dataHash).join('|')) : null,
   };
-  // Loga v záhlaví / zápatí a vodoznak musí být načtené dřív, než se změří výška záhlaví a zápatí
-  // (nenačtený obrázek nemá šířku – loga by se po načtení zalomila a stránka přetekla)
-  await preloadImages(docs);
-  if (seq !== session.renderSeq) return;
   layoutAll(docs);
 }
 
@@ -296,5 +297,5 @@ export function applyZoom() {
     marginRight: `${w * scale - w}px`,
     marginBottom: `${hgt * scale - hgt}px`,
   });
-  store.update((s) => { s.ui.previewZoom = z; }, { silent: true });
+  store.update((s) => { s.ui.previewZoom = z; });
 }

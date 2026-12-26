@@ -132,12 +132,12 @@ export async function handle(request, env = {}, ctx = {}) {
 
   try {
     if (request.method !== 'GET') throw new HttpError(405, 'Povolena je jen metoda GET.');
-    if (!originAllowed(origin, env)) throw new HttpError(403, 'Tento web nemá k proxy přístup (ALLOWED_ORIGINS).');
-
     const reqUrl = new URL(request.url);
+    // Kontrola, že proxy běží: i z adresního řádku prohlížeče, který Origin neposílá
     if (reqUrl.pathname === '/health' || (!reqUrl.searchParams.has('url') && reqUrl.pathname === '/')) {
       return reply(200, 'chess-print proxy OK');
     }
+    if (!originAllowed(origin, env)) throw new HttpError(403, 'Tento web nemá k proxy přístup (ALLOWED_ORIGINS).');
     const target = validateTarget(reqUrl.searchParams.get('url'));
     const fresh = reqUrl.searchParams.get('fresh') === '1';
     const ttl = Number(env.CACHE_SECONDS) > 0 ? Number(env.CACHE_SECONDS) : DEFAULT_CACHE_SECONDS;

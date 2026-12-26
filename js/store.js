@@ -306,7 +306,6 @@ export function normalizeState(raw) {
 export class Store {
   constructor(storage = globalThis.localStorage) {
     this.storage = storage;
-    this.listeners = new Set();
     this.state = this.load();
     this.saveTimer = null;
     this.lastSaveError = null;
@@ -359,7 +358,7 @@ export class Store {
       for (const k of Object.keys(cur)) if (typeof cur[k] !== 'string' || !cur[k].trim()) delete cur[k];
       if (Object.keys(cur).length) s.tournaments[String(tnr)] = cur;
       else delete s.tournaments[String(tnr)];
-    }, { silent: true });
+    });
   }
 
   // --- Knihovna obrázků --------------------------------------------------
@@ -379,12 +378,12 @@ export class Store {
         if (!s.images.some((x) => x.id === id)) s.images.push({ id, name: String(name || 'Obrázek').slice(0, 80), src });
         ids.push(id);
       }
-    }, { silent: true });
+    });
     return ids;
   }
 
   renameImage(id, name) {
-    this.update((s) => { const im = s.images.find((x) => x.id === id); if (im) im.name = String(name || '').slice(0, 80); }, { silent: true });
+    this.update((s) => { const im = s.images.find((x) => x.id === id); if (im) im.name = String(name || '').slice(0, 80); });
   }
 
   /** Kde se obrázek používá: [„profil: logo 1 v záhlaví“, …]. */
@@ -403,12 +402,12 @@ export class Store {
         p.footer.sponsors = p.footer.sponsors.filter((l) => l.img !== id);
         if (p.page.watermark.img === id) p.page.watermark.img = null;
       }
-    }, { silent: true });
+    });
   }
 
   /** Nahradí obsah obrázku (např. zmenšený) – odkazy v profilech zůstanou. */
   replaceImageSrc(id, src) {
-    this.update((s) => { const im = s.images.find((x) => x.id === id); if (im) im.src = src; }, { silent: true });
+    this.update((s) => { const im = s.images.find((x) => x.id === id); if (im) im.src = src; });
   }
 
   /** Aktivní profil s doplněnými obrázky z knihovny (pro sazbu). */
@@ -417,11 +416,10 @@ export class Store {
   }
 
   /** Změna stavu: fn dostane stav a upraví ho. Uloží s malým zpožděním. */
-  update(fn, { silent = false } = {}) {
+  update(fn) {
     fn(this.state);
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => this.save(), 250);
-    if (!silent) for (const l of this.listeners) l(this.state);
   }
 
   flush() {
@@ -441,11 +439,6 @@ export class Store {
     this.state = normalizeState(JSON.parse(e.newValue));
     if (this.state.profiles.some((p) => p.id === activeProfileId)) this.state.activeProfileId = activeProfileId;
     return true;
-  }
-
-  subscribe(fn) {
-    this.listeners.add(fn);
-    return () => this.listeners.delete(fn);
   }
 
   /** Adresa proxy, která se skutečně použije (vlastní, jinak vestavěná). */
@@ -549,7 +542,6 @@ export class Store {
     const s = normalizeState(raw);
     this.state = s;
     this.flush();
-    for (const l of this.listeners) l(this.state);
     return s;
   }
 
@@ -588,10 +580,14 @@ export class Store {
     const version = raw.kind === 'profiles' ? raw.stateVersion : raw.version;
     const { profiles, images } = normalizeState({ version: version || 1, profiles: JSON.parse(JSON.stringify(raw.profiles)), images: raw.images });
     const norm = (s) => String(s || '').trim().toLocaleLowerCase('cs');
+    // Každý stávající profil nahradí nejvýš jeden profil ze souboru; shoda id má přednost před názvem
+    const ids = new Set(profiles.map((p) => p.id));
+    const used = new Set();
     const plan = profiles.map((p) => {
-      const byId = this.state.profiles.find((x) => x.id === p.id);
-      const byName = byId ? null : this.state.profiles.find((x) => norm(x.name) === norm(p.name));
-      const target = byId || byName;
+      const free = this.state.profiles.filter((x) => !used.has(x.id));
+      const target = free.find((x) => x.id === p.id)
+        || free.find((x) => !ids.has(x.id) && norm(x.name) === norm(p.name));
+      if (target) used.add(target.id);
       return { profile: p, action: target ? 'replace' : 'add', targetId: target ? target.id : null };
     });
     return { plan, images };
@@ -626,7 +622,6 @@ export class Store {
   reset() {
     this.state = defaultState();
     this.flush();
-    for (const l of this.listeners) l(this.state);
   }
 
   // --- Poslední stažená data (rychlé obnovení po načtení stránky) ---------

@@ -32,15 +32,22 @@ export class PrintLog {
   constructor(storage = globalThis.localStorage) {
     this.storage = storage;
     this.items = {};
+    this.load();
+  }
+
+  /** Načte uložené značky (mohlo je mezitím změnit jiné okno). Neuložené (plné úložiště) nezahodí. */
+  load() {
+    if (this.unsaved) return;
     try {
-      const raw = storage && storage.getItem(KEY);
+      const raw = this.storage && this.storage.getItem(KEY);
       const v = raw ? JSON.parse(raw) : null;
       if (v && typeof v === 'object' && !Array.isArray(v)) this.items = v;
     } catch { /* poškozený záznam – začneme znovu */ }
   }
 
   save() {
-    try { this.storage && this.storage.setItem(KEY, JSON.stringify(this.items)); } catch { /* plné úložiště – nevadí */ }
+    this.unsaved = false;
+    try { this.storage && this.storage.setItem(KEY, JSON.stringify(this.items)); } catch { this.unsaved = true; /* plné úložiště – platí jen v tomto okně */ }
   }
 
   get(key) {
@@ -58,6 +65,7 @@ export class PrintLog {
   }
 
   mark(key, hash, at = new Date().toISOString()) {
+    this.load();
     delete this.items[key]; // nejnovější na konec (kvůli mazání nejstarších)
     this.items[key] = { at, hash: hash || null };
     const keys = Object.keys(this.items);
@@ -66,6 +74,7 @@ export class PrintLog {
   }
 
   unmark(key) {
+    this.load();
     delete this.items[key];
     this.save();
   }

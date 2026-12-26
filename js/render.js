@@ -3,6 +3,7 @@
 
 import { templateSettings } from './store.js';
 import { visibleColumns, renderHeader, renderFooter, ratingLabels, ratingPresence } from './templates/common.js';
+import { categoriesOf } from './templates/lists.js';
 
 /**
  * Záhlaví výstupu: 'first' (jen 1. stránka), 'every' (každá stránka), 'title' (jen název výstupu,
@@ -75,7 +76,7 @@ export function datasetsFor(tpl, info, round, opts) {
   const list = tpl.needs({ info, round, opts }) || [];
   // Pro jednotlivce v kruhovém systému je los všech kol na jedné stránce rd=1
   return list.map((n) => {
-    if (n.dataset === 'pairings' && !info.isTeam && info.system === 'roundrobin') return { ...n, round: 1, fetchRound: 1 };
+    if (n.dataset === 'pairings' && !info.isTeam && info.system === 'roundrobin') return { ...n, round: 1 };
     // Družstva – všechna kola: stránka bez čísla kola obsahuje všechna kola
     if (round === 'all' && ['boards', 'teamPairings'].includes(n.dataset)) return { ...n, round: null };
     return n;
@@ -86,15 +87,23 @@ export function datasetsFor(tpl, info, round, opts) {
  * Vytvoří dokument pro jednu skupinu (turnaj).
  * Vrací { title, sub, blocks, warnings, layout }.
  */
-export function buildDocument({ tpl, info, data, profile, round, optionsOverride, qr = null }) {
+export function buildDocument({ tpl, info, data, profile, round, qr = null }) {
   const ts = templateSettings(profile, tpl);
-  const opts = { ...ts.options, ...(optionsOverride || {}) };
+  const opts = { ...ts.options };
+  // Kategorie uložená v profilu, kterou v tomto turnaji nikdo nemá → všichni hráči místo prázdné listiny
+  const people = [...(data.main?.players || []), ...(data.ranking?.rows || [])];
+  let missingCategory = '';
+  if (opts.category && opts.category !== '*split*' && people.length && !categoriesOf(people).includes(opts.category)) {
+    missingCategory = opts.category;
+    opts.category = '';
+  }
   const cols = ratingLabels(visibleColumns(tpl.columns || [], ts.columns), ratingPresence(data));
   const orientation = ts.orientation && ts.orientation !== 'inherit' ? ts.orientation : profile.page.orientation;
   const page = { orientation, margins: profile.page.margins };
   const out = tpl.render({
     info, data, round, opts, cols, nameFormat: profile.nameFormat || 'original', profile, page,
   });
+  if (missingCategory) out.warnings.push(`Kategorii ${missingCategory} (uloženou v profilu) v tomto turnaji nikdo nemá – vypsáni jsou všichni hráči.`);
   const extra = tpl.layout ? tpl.layout(opts, page) || {} : {};
   const vars = { kolo: round && round !== 'all' ? String(round) : '' };
   const hMode = headerMode(profile, ts);

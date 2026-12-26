@@ -15,7 +15,7 @@ export function setupSplitter() {
   const apply = (w, save) => {
     const v = clamp(w);
     app.style.setProperty('--side-w', `${v}px`);
-    if (save) store.update((s) => { s.ui.sideWidth = v; }, { silent: true });
+    if (save) store.update((s) => { s.ui.sideWidth = v; });
     applyZoom();
   };
   const initial = Number(store.state.ui.sideWidth) || Math.round(Math.min(620, Math.max(420, window.innerWidth * 0.42)));

@@ -97,6 +97,15 @@ describe('handle (s podvrženým fetch)', () => {
     assert.equal(ok.headers.get('Access-Control-Allow-Origin'), 'https://moje.github.io');
   });
 
+  test('kontrola, že proxy běží, funguje i z adresního řádku (bez Origin); stahování ne', async () => {
+    const env = { ALLOWED_ORIGINS: 'https://moje.github.io' };
+    const ok = await handle(new Request('https://proxy.test/'), env);
+    assert.equal(ok.status, 200);
+    assert.equal(await ok.text(), 'chess-print proxy OK');
+    const get = await handle(new Request('https://proxy.test/?url=' + encodeURIComponent('https://chess-results.com/tnr1.aspx')), env);
+    assert.equal(get.status, 403);
+  });
+
   test('jiné metody než GET odmítne, OPTIONS projde', async () => {
     const post = await handle(req('https://proxy.test/?url=x', { method: 'POST', body: 'a' }));
     assert.equal(post.status, 405);

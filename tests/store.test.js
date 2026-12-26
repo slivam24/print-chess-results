@@ -57,6 +57,26 @@ describe('přenos profilů mezi počítači', () => {
     assert.equal(b.state.profiles[0].id, a.state.profiles[0].id);
   });
 
+  test('dva stejně pojmenované profily v souboru: žádný se neztratí', () => {
+    const a = computer();
+    const first = a.addProfile('Liga');
+    const second = a.addProfile('Liga');
+    first.header.organizer = 'první';
+    second.header.organizer = 'druhý';
+    const file = a.exportProfiles([first.id, second.id]);
+    const ligas = (s) => s.state.profiles.filter((p) => p.name === 'Liga').map((p) => p.header.organizer).sort();
+    const b = computer();
+    b.addProfile('Liga');
+    assert.deepEqual(b.importProfiles(file), { added: ['Liga'], replaced: ['Liga'] });
+    assert.deepEqual(ligas(b), ['druhý', 'první']);
+    // shoda id má přednost, i když je v souboru dřív jiný profil stejného jména
+    const c = computer();
+    c.importProfiles(a.exportProfiles([second.id]));
+    assert.deepEqual(c.previewProfileImport(file).map((x) => x.action), ['add', 'replace']);
+    c.importProfiles(file);
+    assert.deepEqual(ligas(c), ['druhý', 'první']);
+  });
+
   test('import přijme i celou zálohu a převede starší verzi souboru', () => {
     const b = computer();
     const oldBackup = JSON.stringify({ app: 'chess-print', version: 1, profiles: [{ id: 'x1', name: 'Starý', nameFormat: 'original', page: { margins: { top: 12, right: 12, bottom: 12, left: 12 } } }] });

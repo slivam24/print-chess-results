@@ -127,3 +127,22 @@ test('souběh: opožděná odpověď nepřepíše novější stažení ani ručn
   await c;
   assert.equal(src.peek(999002, 'teams').manual, true);
 });
+
+test('po „Aktualizovat data“ obejdou mezipaměť i ostatní výstupy turnaje, po 2 minutách už ne', async () => {
+  const src = fakeSource({});
+  const asked = [];
+  src.fetchHtml = async (url, { fresh }) => { asked.push(fresh); return { html: fixtureHtml('teamswiss-teams'), fetchedAt: 'x' }; };
+  const realNow = Date.now;
+  try {
+    await src.get(999002, 'teams');
+    src.invalidate(999002);
+    await src.get(999002, 'teams');
+    await src.get(1, 'teams'); // jiný turnaj
+    src.cache.clear();
+    Date.now = () => realNow() + 121000;
+    await src.get(999002, 'teams');
+  } finally {
+    Date.now = realNow;
+  }
+  assert.deepEqual(asked, [false, true, false, false]);
+});

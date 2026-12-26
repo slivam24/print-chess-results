@@ -71,7 +71,7 @@ export class SettingsPanel {
 
   /** Změna aktivního profilu + překreslení náhledu. */
   edit(fn, { rerenderPanel = false } = {}) {
-    this.store.update((s) => fn(s.profiles.find((p) => p.id === s.activeProfileId)), { silent: true });
+    this.store.update((s) => fn(s.profiles.find((p) => p.id === s.activeProfileId)));
     this.onChange();
     if (rerenderPanel) this.render();
   }

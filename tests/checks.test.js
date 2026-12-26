@@ -108,6 +108,21 @@ describe('záznam o tisku a název PDF', () => {
     assert.equal(new PrintLog(st).status(key), null);
   });
 
+  test('dvě okna si značky nepřepisují; plné úložiště nezahodí neuložené', () => {
+    const st = mem();
+    const a = new PrintLog(st);
+    const b = new PrintLog(st);
+    b.mark('los', 'h');
+    a.mark('pořadí', 'h');
+    assert.deepEqual(Object.keys(new PrintLog(st).items), ['los', 'pořadí']);
+    b.unmark('los');
+    assert.deepEqual(Object.keys(new PrintLog(st).items), ['pořadí']);
+    const full = new PrintLog({ getItem: () => null, setItem: () => { throw new Error('plno'); } });
+    full.mark('x', 'h');
+    full.mark('y', 'h');
+    assert.deepEqual(Object.keys(full.items), ['x', 'y']);
+  });
+
   test('uchová jen posledních 300 záznamů', () => {
     const log = new PrintLog(mem());
     for (let i = 0; i < 320; i++) log.mark(`k${i}`, 'h');

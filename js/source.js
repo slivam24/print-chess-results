@@ -84,6 +84,9 @@ export class FetchError extends Error {
   }
 }
 
+/** Nejvyšší stáří kopie z mezipamětí: proxy 60 s + prohlížeč 60 s. */
+const HTTP_CACHE_TTL = 2 * 60 * 1000;
+
 /**
  * Zdroj dat. Drží stažené a zparsované stránky, umí je stáhnout přes proxy
  * a přijímá ručně vložené HTML.
@@ -94,16 +97,7 @@ export class Source {
     this.domParser = domParser || (() => new DOMParser());
     this.cache = new Map(); // key → { data, info, fetchedAt, manual }
     this.inflight = new Map(); // key → poslední požadavek; do cache smí zapsat jen on (starší odpověď může dorazit později)
-    this.listeners = new Set();
-  }
-
-  onChange(fn) {
-    this.listeners.add(fn);
-    return () => this.listeners.delete(fn);
-  }
-
-  emit(ev) {
-    for (const fn of this.listeners) fn(ev);
+    this.freshUntil = new Map(); // tnr → do kdy po „Aktualizovat data“ obcházet mezipaměť proxy a prohlížeče
   }
 
   parseHtml(html) {
@@ -158,13 +152,14 @@ export class Source {
     if (!fresh && this.inflight.has(key)) return this.inflight.get(key);
     const p = (async () => {
       const url = buildUrl(tnr, dataset, round);
-      const { html, fetchedAt } = await this.fetchHtml(url, { fresh });
+      const bypass = fresh || Date.now() < (this.freshUntil.get(tnr) || 0);
+      const { html, fetchedAt } = await this.fetchHtml(url, { fresh: bypass });
       let entry = this.parseInto(html, dataset, { fetchedAt, url });
       const alt = DATASETS[dataset]?.altArt;
       if (alt != null && entry.data && Array.isArray(entry.data.rows) && !entry.data.rows.length) {
         // Prázdná tabulka → zkusit záložní stránku (švýcar družstev: pořadí na art=0)
         const url2 = buildUrl(tnr, dataset, round, alt);
-        const r2 = await this.fetchHtml(url2, { fresh });
+        const r2 = await this.fetchHtml(url2, { fresh: bypass });
         const e2 = this.parseInto(r2.html, dataset, { fetchedAt: r2.fetchedAt, url: url2 });
         if (e2.data && e2.data.rows && e2.data.rows.length) entry = e2;
       }
@@ -175,10 +170,7 @@ export class Source {
       if (entry.info && !entry.info.tnr) entry.info.tnr = tnr;
       // Kdy se záznam uložil do appky (proxy může vracet starší čas stažení ze své mezipaměti)
       Object.defineProperty(entry, 'cachedAt', { value: Date.now(), enumerable: false });
-      if (this.inflight.get(key) === p) {
-        this.cache.set(key, entry);
-        this.emit({ type: 'loaded', key, tnr, dataset, round });
-      }
+      if (this.inflight.get(key) === p) this.cache.set(key, entry);
       return entry;
     })();
     this.inflight.set(key, p);
@@ -205,6 +197,7 @@ export class Source {
 
   /** Smaže z cache vše pro daný turnaj (před „Aktualizovat data“); rozběhnutá stahování už do ní nezapíšou. */
   invalidate(tnr) {
+    this.freshUntil.set(tnr, Date.now() + HTTP_CACHE_TTL);
     for (const m of [this.cache, this.inflight]) {
       for (const k of [...m.keys()]) if (k.startsWith(`${tnr}|`)) m.delete(k);
     }
@@ -269,7 +262,6 @@ export class Source {
       default:
         break;
     }
-    this.emit({ type: 'manual', tnr, kind });
     return { tnr, kind, info, added };
   }
 
