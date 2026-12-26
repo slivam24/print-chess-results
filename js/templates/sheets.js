@@ -90,7 +90,7 @@ function slip(p, { info, rq, round, opts, nameFormat, heightMm }) {
     </div>
     ${player(p.white, 'Bílý')}
     ${player(p.black, 'Černý')}
-    <div class="sl-result"><span class="lbl">Výsledek:</span>${boxes}${opts.showResults && p.result?.played ? `<span class="sl-known">${esc(fmtResult(p.result))}</span>` : ''}</div>
+    <div class="sl-result"><span class="lbl">Výsledek:</span>${boxes}</div>
   </div>`;
 }
 

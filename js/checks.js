@@ -31,7 +31,7 @@ function findRound(rounds, n) {
 
 /** Šachovnice jednotlivců bez výsledku (bez volna). */
 function missingBoards(rd) {
-  return (rd.pairings || []).filter((p) => p.black && !(p.result && p.result.played)).map((p, i) => p.board ?? i + 1);
+  return (rd.pairings || []).flatMap((p, i) => (p.black && !(p.result && p.result.played) ? [p.board ?? i + 1] : []));
 }
 
 const BYE = /^(bye|spielfrei|volno|frei|-)?$/i;

@@ -113,6 +113,20 @@ describe('handle (s podvrženým fetch)', () => {
     assert.equal(opt.status, 204);
   });
 
+  test('odmítnutí „too many requests“ se vrátí jako 503 a neuloží do cache', async () => {
+    const saved = new Map();
+    globalThis.caches = { default: { match: async (k) => saved.get(k.url)?.clone(), put: async (k, v) => { saved.set(k.url, v); } } };
+    try {
+      const get = () => handle(req('https://proxy.test/?url=' + encodeURIComponent('https://chess-results.com/tnr1.aspx')));
+      globalThis.fetch = async () => new Response('<html>Too many requests</html>');
+      assert.equal((await get()).status, 503);
+      globalThis.fetch = async () => new Response('<html>turnaj</html>');
+      assert.equal(await (await get()).text(), '<html>turnaj</html>');
+    } finally {
+      delete globalThis.caches;
+    }
+  });
+
   test('skutečná stránka projde beze změny', async () => {
     const html = fixtureHtml('swiss-pairings-r7');
     globalThis.fetch = async () => new Response(html, { status: 200 });

@@ -26,17 +26,6 @@ export function groupName(tnr) {
   return g ? g.name : null;
 }
 
-/** Kola, která jsou pro šablonu v mezipaměti (např. ručně vložená). */
-function cachedRounds(tnr, tpl) {
-  const sets = { pairings: ['pairings', 'boards', 'teamPairings'], ranking: ['ranking', 'teamRanking'] }[tpl.roundMode] || [];
-  const out = new Set();
-  for (const k of source.cache.keys()) {
-    const [t, ds, rd] = k.split('|');
-    if (Number(t) === tnr && sets.includes(ds) && rd) out.add(Number(rd));
-  }
-  return [...out];
-}
-
 async function loadDatasets(tnr, info, tpl, round, opts, { fresh }) {
   const data = {};
   // Kdy byla data stažena (pro upozornění šablon) – neviditelné pro otisk dat (značka „vytištěno“)
@@ -153,11 +142,6 @@ export async function refreshPreview({ fresh = false } = {}) {
             pre = { pairings: (await source.get(tnr, 'pairings', 1, { fresh })).data };
           }
           round = autoRound(tpl, info, pre);
-          // Bez proxy (ručně vložená data) vezmeme nejnovější kolo, které je opravdu k dispozici
-          if (!store.proxyUrl) {
-            const have = cachedRounds(tnr, tpl);
-            if (have.length && !have.includes(round)) round = Math.max(...have);
-          }
         } else {
           round = session.round;
         }

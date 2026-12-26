@@ -163,6 +163,10 @@ export async function handle(request, env = {}, ctx = {}) {
     if (!res.ok) throw new HttpError(502, `chess-results vrátil chybu ${res.status}.`);
     let html = await res.text();
     if (html.length > 8_000_000) throw new HttpError(502, 'Odpověď je příliš velká.');
+    // Odmítnutí posílá chess-results jako běžnou stránku – nesmí se uložit do cache
+    if (html.length < 20000 && /too many requests|zu viele anfragen/i.test(html.slice(0, 3000))) {
+      throw new HttpError(503, 'chess-results dočasně omezil přístup (příliš mnoho požadavků).');
+    }
     if (/name="cb_alleDetails"/i.test(html)) {
       const revealed = await revealDetails(html, finalUrl, headers);
       if (revealed) html = revealed;

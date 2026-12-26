@@ -146,3 +146,28 @@ test('po „Aktualizovat data“ obejdou mezipaměť i ostatní výstupy turnaje
   }
   assert.deepEqual(asked, [false, true, false, false]);
 });
+
+test('ručně vložená novější stránka aktualizuje i údaje o turnaji, starší ne; hráči zůstanou', () => {
+  const src = fakeSource({});
+  const last = () => src.peek(1495793, 'main').info.lastPairedRound;
+  const older = fixtureHtml('swiss-pairings-r6').replace(/<a [^>]*art=2&(amp;)?rd=7[^>]*>.*?<\/a>/g, '').replace('15.11.2026 21:02:53', '14.11.2026 21:02:53');
+  src.addManualHtml(older);
+  assert.equal(last(), 6);
+  src.peek(1495793, 'main').data.players = [{ name: 'Novák' }];
+  src.addManualHtml(fixtureHtml('swiss-pairings-r7'));
+  assert.equal(last(), 7);
+  assert.equal(src.peek(1495793, 'main').data.players.length, 1);
+  src.addManualHtml(older);
+  assert.equal(last(), 7);
+});
+
+test('503 z proxy → srozumitelná hláška o omezení přístupu', async () => {
+  const src = new Source({ getProxyUrl: () => 'https://proxy.example', domParser: () => new DOMParser() });
+  const original = globalThis.fetch;
+  globalThis.fetch = async () => new Response('x', { status: 503 });
+  try {
+    await assert.rejects(src.fetchHtml('https://chess-results.com/tnr1.aspx'), /příliš mnoho požadavků/);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

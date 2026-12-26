@@ -159,6 +159,8 @@ export function parseStartList(doc) {
   }
   const h = headingBefore(table);
   heading = h ? text(h) : null;
+  // Appka ratingInfo (a crossRounds v parseRanking) nečte, ale je v otisku dat: bez něj by se už
+  // vytištěné listiny ukázaly jako „změnilo se od tisku“.
   // Které ratingy stránka uvádí: obecný „Rtg“ (chess-results neříká jaký), mezinárodní, národní
   const ratingInfo = { generic: false, international: false, national: false };
   for (const sec of splitTable(table)) {

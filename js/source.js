@@ -29,7 +29,6 @@ export function parseTournamentInput(input) {
 /** Druhy stránek (dataset → parametr art a parser). */
 export const DATASETS = {
   main: { art: null, label: 'Hlavní stránka' },
-  players: { art: 0, label: 'Startovní listina', parse: parseStartList },
   teamPlayers: { art: 16, label: 'Hráči družstev', parse: parseStartList },
   teams: { art: 32, label: 'Družstva', parse: parseTeamList },
   ranking: { art: 1, label: 'Pořadí', parse: parseRanking, round: true },
@@ -106,11 +105,6 @@ export class Source {
 
   async fetchHtml(url, { fresh = false } = {}) {
     const proxy = String(this.getProxyUrl() || '').trim();
-    if (!proxy) {
-      throw new FetchError('Není nastavená adresa proxy.', {
-        hint: 'Doplňte ji v Nastavení → Připojení, nebo vložte stránky ručně.',
-      });
-    }
     let full;
     try {
       const u = new URL(proxy);
@@ -129,13 +123,14 @@ export class Source {
       });
     }
     const body = await res.text();
-    if (!res.ok) {
-      throw new FetchError(`Proxy vrátila chybu ${res.status}: ${body.slice(0, 200)}`, { status: res.status });
-    }
-    if (/too many requests|zu viele anfragen/i.test(body.slice(0, 3000)) && body.length < 20000) {
+    // 503 posílá naše proxy; text stránky poznáme i přes vlastní (starší) proxy
+    if (res.status === 503 || (/too many requests|zu viele anfragen/i.test(body.slice(0, 3000)) && body.length < 20000)) {
       throw new FetchError('chess-results dočasně omezil přístup (příliš mnoho požadavků).', {
         hint: 'Počkejte chvíli a zkuste to znovu.',
       });
+    }
+    if (!res.ok) {
+      throw new FetchError(`Proxy vrátila chybu ${res.status}: ${body.slice(0, 200)}`, { status: res.status });
     }
     return { html: body, fetchedAt: res.headers.get('X-Proxy-Fetched-At') || new Date().toISOString() };
   }
@@ -222,9 +217,12 @@ export class Source {
       this.cache.set(key, { info, data, fetchedAt: now, manual: true });
       added.push({ dataset, round });
     };
-    // Každá stránka s detaily obsahuje i info → uložíme jako „main“, pokud ještě není.
-    if (!this.cache.has(cacheKey(tnr, 'main')) || kind === 'startlist') {
-      put('main', null, { players: kind === 'startlist' ? parseStartList(doc).players : [] });
+    // Každá stránka s detaily obsahuje i info → uložíme jako „main“, pokud ještě není nebo je starší
+    // (jinak by se po vložení losu nového kola dál nabízelo kolo předchozí). Hráči zůstanou.
+    const main = this.peek(tnr, 'main');
+    const newer = !main || (info.type && (info.lastUpdate || '') > (main.info.lastUpdate || ''));
+    if (newer || kind === 'startlist') {
+      put('main', null, kind === 'startlist' ? { players: parseStartList(doc).players } : main?.data || { players: [] });
     }
     const h = [...doc.querySelectorAll('h2,h3')].map((x) => x.textContent).join(' ');
     const rd = roundFromText(h);

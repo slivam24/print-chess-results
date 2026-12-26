@@ -117,10 +117,6 @@ export function parseInfo(doc, { tnr } = {}) {
     const value = text(cells[1]);
     const key = infoKey(label);
     if (key && info.fields[key] == null) info.fields[key] = value;
-    if (/^(time control|bedenkzeit|tempo)/i.test(norm(label))) {
-      const m = label.match(/\(([^)]+)\)/);
-      if (m) info.fields.timeControlKind = m[1];
-    }
   }
 
   // Poslední aktualizace

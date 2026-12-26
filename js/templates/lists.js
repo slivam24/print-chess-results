@@ -302,7 +302,7 @@ export const clubRoster = {
 const TB_KEYS = [1, 2, 3, 4, 5, 6];
 
 const RANK_COLUMNS = [
-  { key: 'rank', label: 'Poř.', cls: 'c num strong', width: '2.8em', get: (r) => esc(r.rankShown ?? r.rank ?? '') },
+  { key: 'rank', label: 'Poř.', cls: 'c num strong', width: '2.8em', get: (r) => esc(r.place ?? r.rank ?? '') },
   { key: 'startNo', label: 'č.', cls: 'c num muted', width: '2.6em', get: (r) => esc(r.startNo ?? '') },
   { key: 'title', hideEmpty: true, label: 'Tit.', cls: 'c title', width: '2.8em', get: (r) => esc(r.title) },
   { key: 'name', label: 'Jméno', cls: 'name', get: (r, ctx) => esc(fmtName(r.name, ctx.nameFormat)) },
@@ -340,6 +340,11 @@ function rankingRows(rk, players) {
   });
 }
 
+/** Místa v rámci seznamu: kdo sdílí pořadí na chess-results, sdílí i místo (1, 2, 3, 3, 5). */
+function withPlaces(rows) {
+  return rows.map((r, i) => ({ ...r, place: r.rank == null ? i + 1 : rows.findIndex((x) => x.rank === r.rank) + 1 }));
+}
+
 export const ranking = {
   id: 'ranking',
   name: 'Pořadí',
@@ -364,7 +369,7 @@ export const ranking = {
     const parts = byCategory(rows, opts.category);
     for (const part of parts) {
       if (part.name && parts.length > 1) blocks.push(sectionTitle(part.name));
-      const list = part.name ? part.items.map((r, i) => ({ ...r, rankShown: i + 1 })) : part.items;
+      const list = part.name ? withPlaces(part.items) : part.items;
       blocks.push({ type: 'table', className: 'grid ranking', colgroup: colgroup(usable), thead: theadRow(usable), rows: list.map((r) => bodyRow(usable, r, ctx)) });
     }
     if (opts.legend !== false) {
@@ -386,7 +391,7 @@ export const ranking = {
 // ---------------------------------------------------------------------------
 
 const RANK_CAT_COLUMNS = [
-  { key: 'rank', label: 'Poř.', cls: 'c num strong', width: '3.2em', get: (r) => esc(r.rankShown ?? r.rank ?? '') },
+  { key: 'rank', label: 'Poř.', cls: 'c num strong', width: '3.2em', get: (r) => esc(r.place ?? r.rank ?? '') },
   { key: 'rankAll', label: 'Celk.', cls: 'c num', width: '3.6em', hideEmpty: true, get: (r) => esc(r.rankAll ?? '') },
   { key: 'startNo', label: 'č.', cls: 'c num muted', width: '2.6em', def: false, get: (r) => esc(r.startNo ?? '') },
   { key: 'title', hideEmpty: true, label: 'Tit.', cls: 'c title', width: '2.8em', get: (r) => esc(r.title) },
@@ -431,7 +436,7 @@ export const rankingCat = {
     const base = cols.filter((c) => !c.tb || c.tb <= rk.tiebreaks.length);
     const cats = activeCategories(opts);
     const blocks = [];
-    const lists = cats.map((cat) => rows.filter((r) => inCategory(cat, r)).map((r, j) => ({ ...r, rankShown: j + 1, rankAll: r.rank })));
+    const lists = cats.map((cat) => withPlaces(rows.filter((r) => inCategory(cat, r))).map((r) => ({ ...r, rankAll: r.rank })));
     // Stejné sloupce ve všech tabulkách kategorií (prázdné se skryjí podle všech vytištěných hráčů)
     const shown = cats.length && !opts.withOverall ? lists.flat() : rows;
     const table = (list, withAll) => {
@@ -510,7 +515,7 @@ export const awards = {
     // Kategorie bez hráčů se na vyhlášení nevypisují (jen upozornění)
     const empty = sections.filter((sec) => !sec.list.length && sec.name !== 'Celkové pořadí').map((sec) => sec.name);
     const shown = sections.filter((sec) => sec.list.length || sec.name === 'Celkové pořadí')
-      .map((sec) => ({ ...sec, list: sec.list.slice(0, n).map((r, i) => ({ ...r, place: i + 1 })) }));
+      .map((sec) => ({ ...sec, list: withPlaces(sec.list).filter((r) => r.place <= n) }));
     const usable = pruneEmpty(cols, shown.flatMap((x) => x.list), ctx);
     const blocks = [];
     shown.forEach((sec, i) => {
