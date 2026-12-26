@@ -573,7 +573,16 @@ test('během stahování nejde vytisknout předchozí výstup', async () => {
   net.delay = () => 700;
   await page.evaluate(() => window.chessPrint.selectTemplate('ranking'));
   assert.equal(await locked(), true);
+  // Ctrl+P: místo předchozích stránek se vytiskne jen upozornění
+  await page.emulateMedia({ media: 'print' });
+  const printed = () => page.evaluate(() => [...document.querySelectorAll('#pages .page')].filter((p) => p.getClientRects().length).length);
+  const note = () => page.evaluate(() => getComputedStyle(document.querySelector('#pages'), '::before').content);
+  assert.equal(await printed(), 0);
+  assert.match(await note(), /nevytiskla/);
   await idle();
+  assert.ok(await printed() > 0);
+  assert.equal(await note(), 'none');
+  await page.emulateMedia({ media: null });
   assert.match(await page.locator('#pages').innerText(), /Pořadí po 6\. kole/);
   assert.equal(await locked(), false);
   assert.deepEqual(errors, []);

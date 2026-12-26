@@ -247,6 +247,12 @@ table.grid.boards tr.total-row td.res { border: .8pt solid #000 !important; }
     page-break-after: always;
   }
   .pages .print-doc:last-child .page:last-child { break-after: auto; page-break-after: auto; }
+  /* Ctrl+P zablokovat nejde: dokud náhled není hotový, jsou v něm stránky předchozího výstupu */
+  body:has(#btn-print:disabled) .pages > * { display: none; }
+  body:has(#btn-print:disabled) .pages::before {
+    content: 'Náhled ještě nebyl připravený, listina se proto nevytiskla. Počkejte, až se zobrazí, a vytiskněte ji znovu.';
+    font: 14pt Arial, Helvetica, sans-serif;
+  }
 }
 
 /* Firefox při tisku zaokrouhluje čáry tabulek (border-collapse) dolů na násobky 0,5 pt: čáry 0,5 pt
