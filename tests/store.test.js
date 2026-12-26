@@ -232,4 +232,20 @@ test('dvě okna: nastavení uložené v jednom okně druhé převezme a nepřep�
   assert.equal(a.state.activeProfileId, active); // aktivní profil si každé okno drží svůj
   a.flush();
   assert.ok(new Store(st).state.profiles.some((p) => p.name === 'Nový'));
+  // Obě okna mění nastavení naráz: neuložená změna okna A se provede znovu na nastavení z okna B
+  a.renameProfile(active, 'Přejmenovaný v A');
+  b.addProfile('Druhý nový');
+  b.flush();
+  assert.equal(a.adoptSaved({ key: 'chessPrint.v1', newValue: mem.get('chessPrint.v1') }), true);
+  a.flush();
+  const names = new Store(st).state.profiles.map((p) => p.name);
+  assert.ok(names.includes('Přejmenovaný v A') && names.includes('Druhý nový'), names.join());
+  // Upravovaný profil druhé okno smazalo → změna se neprovede na jiném profilu
+  a.update((s) => { s.profiles.find((p) => p.id === s.activeProfileId).name = 'Omyl'; });
+  b.adoptSaved({ key: 'chessPrint.v1', newValue: mem.get('chessPrint.v1') });
+  b.deleteProfile(active);
+  b.flush();
+  a.adoptSaved({ key: 'chessPrint.v1', newValue: mem.get('chessPrint.v1') });
+  a.flush();
+  assert.ok(!new Store(st).state.profiles.some((p) => p.name === 'Omyl'));
 });

@@ -672,6 +672,58 @@ test('zavření záložky během stahování otevře sousední turnaj, ale nezru
   await page.click('.tab.active .tab-close');
   await idle();
   assert.equal(await open(), 1495794);
+  // Přepíná se na záložku na pozadí a uživatel ji zavře → zůstane ta dosavadní a zavřená se nevrátí
+  net.delay = () => 0;
+  await load('1464724');
+  await idle();
+  await page.evaluate(() => { const { source, store } = window.chessPrint; source.invalidate(1495794); localStorage.removeItem('chessPrint.lastData.v1:1495794'); store.flush(); });
+  net.delay = () => 500;
+  await page.locator('.tab:not(.active) .tab-main').click();
+  await page.locator('.tab:not(.active) .tab-close').click();
+  await idle();
+  await page.waitForTimeout(800);
+  assert.equal(await open(), 1464724);
+  assert.equal(await page.locator('.tab').count(), 1);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('stránka vložená ručně během aktualizace se při výpadku neztratí', async () => {
+  const { page, errors, context, net, idle } = await proxiedApp({ '': 'swiss-main', 1: 'swiss-ranking-r6', 2: 'swiss-pairings-r7' });
+  await page.evaluate(() => window.chessPrint.loadTournament('1495793'));
+  await idle();
+  const players = () => page.evaluate(() => window.chessPrint.source.peek(1495793, 'main').data.players.length);
+  const before = await players();
+  net.delay = () => 900;
+  net.fail = () => true;
+  await page.click('#btn-refresh');
+  await page.click('#btn-manual');
+  await page.fill('#manual-text', fixture('swiss-pairings-r6'));
+  await page.click('#manual-submit');
+  await page.locator('.manual-ok').waitFor({ timeout: 3000 });
+  await page.waitForTimeout(1200); // až doběhne nepovedená aktualizace
+  await idle();
+  assert.ok(await page.evaluate(() => !!window.chessPrint.source.peek(1495793, 'pairings', 6)?.manual));
+  assert.equal(await players(), before);
+  assert.ok(await page.locator('#pages .page').count() > 0);
+  assert.equal(await page.locator('#btn-refresh').isDisabled(), false);
+  assert.deepEqual(errors, []);
+  await context.close();
+});
+
+test('dvě okna: značka „vytištěno“ se hned ukáže i v druhém', async () => {
+  const { page: a, errors, context } = await newApp();
+  await open(a, SWISS);
+  await rendered(a, () => a.evaluate(() => window.chessPrint.selectTemplate('ranking')));
+  await a.evaluate(() => window.chessPrint.store.flush());
+  const b = await context.newPage();
+  await b.goto(base);
+  await b.waitForFunction(() => window.chessPrint);
+  await open(b, SWISS);
+  await rendered(b, () => b.evaluate(() => window.chessPrint.selectTemplate('ranking')));
+  assert.equal(await b.locator('#print-mark').isVisible(), false);
+  await a.evaluate(() => { window.dispatchEvent(new Event('beforeprint')); window.dispatchEvent(new Event('afterprint')); });
+  await b.locator('#print-mark', { hasText: 'Vytištěno' }).waitFor({ timeout: 3000 });
   assert.deepEqual(errors, []);
   await context.close();
 });

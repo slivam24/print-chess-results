@@ -8,7 +8,7 @@
 //   settingsHost.js – panel nastavení (načítá se až při otevření)
 //   controls.js    – posuvník panelu, klávesové zkratky, ruční vložení HTML
 
-import { store, source, session, els, setStatus } from './app/context.js';
+import { store, source, session, els, printLog, setStatus } from './app/context.js';
 import { TEMPLATES } from './templates/index.js';
 import { checkForUpdate } from './ui/update.js';
 import { debounce } from './ui/dom.js';
@@ -18,7 +18,7 @@ import { renderProfileSelect, renderRecent, renderTemplateList, renderTournament
 import { refreshPreview, scheduleRender, applyZoom } from './app/preview.js';
 import { openSettings, toggleSettings, refreshSettings } from './app/settingsHost.js';
 import { setupSplitter, setupShortcuts, setupManualDialog } from './app/controls.js';
-import { setupPrinting } from './app/printing.js';
+import { setupPrinting, renderPrintMark } from './app/printing.js';
 import { setupAbout } from './app/aboutHost.js';
 
 function init() {
@@ -44,13 +44,16 @@ function init() {
   window.addEventListener('resize', debounce(applyZoom, 150));
   window.addEventListener('beforeunload', () => { if (store.saveTimer) store.flush(); });
   window.addEventListener('storage', (e) => {
+    if (printLog.adoptSaved(e)) { renderPrintMark(); return; }
     if (!store.adoptSaved(e)) return;
+    // Pole, do kterého uživatel právě píše, se nepřekreslí (přišel by o kurzor)
+    const typing = (el) => document.hasFocus() && el.contains(document.activeElement);
     renderProfileSelect();
     renderTabs();
     renderRecent();
     renderTemplateList();
-    renderTournamentHeading();
-    refreshSettings();
+    if (!typing(els.theading)) renderTournamentHeading();
+    if (!typing(els.sideSettings)) refreshSettings();
     // Náhled až po návratu do okna: překreslení ukládá stav a dvě okna by se budila navzájem
     window.addEventListener('focus', scheduleRender, { once: true });
   });

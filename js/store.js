@@ -308,6 +308,7 @@ export class Store {
     this.storage = storage;
     this.state = this.load();
     this.saveTimer = null;
+    this.pending = []; // změny od posledního uložení
     this.lastSaveError = null;
   }
 
@@ -323,6 +324,7 @@ export class Store {
 
   save() {
     this.saveTimer = null;
+    this.pending = [];
     const value = JSON.stringify(this.state);
     try {
       this.storage && this.storage.setItem(KEY, value);
@@ -418,6 +420,7 @@ export class Store {
   /** Změna stavu: fn dostane stav a upraví ho. Uloží s malým zpožděním. */
   update(fn) {
     fn(this.state);
+    this.pending.push(fn);
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => this.save(), 250);
   }
@@ -429,15 +432,19 @@ export class Store {
 
   /**
    * Nastavení uložilo jiné okno appky (událost „storage“) → převezme ho, jinak by ho toto okno
-   * při příštím uložení přepsalo starým. Aktivní profil si každé okno drží svůj.
+   * při příštím uložení přepsalo starým. Aktivní profil si každé okno drží svůj. Vlastní dosud
+   * neuložené změny se na převzaté nastavení provedou znovu (ne, když druhé okno profil smazalo).
    * Vrací true, když se nastavení převzalo.
-   * shortcut: změny v obou oknech během 250 ms – platí poslední uložená; řešit, až by to někomu vadilo
+   * shortcut: uložení obou oken v téže milisekundě – platí poslední; řešit, až by to někomu vadilo
    */
   adoptSaved(e) {
-    if (e.key !== KEY || !e.newValue || this.saveTimer) return false;
+    if (e.key !== KEY || !e.newValue) return false;
     const { activeProfileId } = this.state;
     this.state = normalizeState(JSON.parse(e.newValue));
-    if (this.state.profiles.some((p) => p.id === activeProfileId)) this.state.activeProfileId = activeProfileId;
+    if (this.state.profiles.some((p) => p.id === activeProfileId)) {
+      this.state.activeProfileId = activeProfileId;
+      for (const fn of this.pending) fn(this.state);
+    }
     return true;
   }
 

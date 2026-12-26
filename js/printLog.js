@@ -45,6 +45,13 @@ export class PrintLog {
     } catch { /* poškozený záznam – začneme znovu */ }
   }
 
+  /** Značky uložilo jiné okno (událost „storage“) → převezme je. Vrací true, když ano. */
+  adoptSaved(e) {
+    if (e.key !== KEY) return false;
+    this.load();
+    return true;
+  }
+
   save() {
     this.unsaved = false;
     try { this.storage && this.storage.setItem(KEY, JSON.stringify(this.items)); } catch { this.unsaved = true; /* plné úložiště – platí jen v tomto okně */ }
